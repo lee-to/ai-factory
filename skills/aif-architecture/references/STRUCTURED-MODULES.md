@@ -48,7 +48,7 @@ src/
 │   ├── Services/                               # Application Services (orchestrators)
 │   │   # ── Style 2: Unified Multi-Action ──
 │   │   ├── [EntityName]Service.{ext}
-│   │   ├── [ProcessName]Service.{ext}          # Cross-entity orchestration (e.g. PlaceOrderService)
+│   │   ├── [ProcessName]Service.{ext}          # Cross-entity orchestration (e.g. FinalizeOrderService)
 │   │   └── [FeatureName]Dto.{ext}              # DTO next to the orchestrating service
 │   │   # ── Style 1: Feature Subfolders ──
 │   │   # ├── [FeatureName]/

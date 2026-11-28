@@ -1477,7 +1477,9 @@ else
     fail "/aif-architecture Adapt vs Strict or legacy report guidance contract drifted"
 fi
 
-if ROOT_DIR="$ROOT_DIR" node --input-type=module - <<'EOF'
+# Run from the repository root so the `typescript` devDependency resolves for ESM import
+# regardless of the caller's working directory.
+if (cd "$ROOT_DIR" && ROOT_DIR="$ROOT_DIR" node --input-type=module - <<'EOF'
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -1488,10 +1490,11 @@ const logFix = process.env.LOG_LEVEL === 'debug' || process.env.DEBUG_FIX === '1
 const read = rel => fs.readFileSync(path.join(root, rel), 'utf8').replace(/\r/g, '');
 
 try {
-    if (logFix) console.error('[FIX] Checking TypeScript snippets and OrderItem/Money APIs');
+    if (logFix) console.error('[FIX] Checking TypeScript snippets and cross-reference API invariants');
     for (const rel of [
         'skills/aif-architecture/references/DOMAIN-MODELING.md',
         'skills/aif-architecture/references/PERSISTENCE-AND-ORM.md',
+        'skills/aif-architecture/references/MIGRATIONS.md',
     ]) {
         const lines = read(rel).split('\n');
         let inTs = false;
@@ -1507,8 +1510,15 @@ try {
             } else if (inTs && trimmed === '```') {
                 inTs = false;
                 blockCount++;
-                const sf = ts.createSourceFile(`${rel}:${blockStart}`, buf.join('\n'), ts.ScriptTarget.Latest, true);
+                const source = buf.join('\n');
+                const sf = ts.createSourceFile(`${rel}:${blockStart}`, source, ts.ScriptTarget.Latest, true);
                 assert.equal(sf.parseDiagnostics.length, 0, `${rel}:${blockStart} parse error: ${sf.parseDiagnostics.map(d => ts.flattenDiagnosticMessageText(d.messageText, ' ')).join('; ')}`);
+                const transpiled = ts.transpileModule(source, {
+                    fileName: `${rel}:${blockStart}.ts`,
+                    reportDiagnostics: true,
+                    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext },
+                });
+                assert.equal((transpiled.diagnostics ?? []).length, 0, `${rel}:${blockStart} transpile diagnostics: ${(transpiled.diagnostics ?? []).map(d => ts.flattenDiagnosticMessageText(d.messageText, ' ')).join('; ')}`);
             } else if (inTs) {
                 buf.push(lines[i]);
             }
@@ -1520,37 +1530,51 @@ try {
 
     const dm = read('skills/aif-architecture/references/DOMAIN-MODELING.md');
     const po = read('skills/aif-architecture/references/PERSISTENCE-AND-ORM.md');
-    assert(!dm.includes('new OrderItem(product.id, product.price, quantity)'));
-    assert(!dm.includes('this._items[existingIndex] = this._items[existingIndex].increaseQuantity(quantity)'));
-    assert(dm.includes('public times(multiplier: number): Money'));
-    assert(dm.includes('public get unitPrice(): Money'));
-    assert(po.includes('item.unitPrice.cents'));
-    assert(!po.includes('item.price.cents'));
-    const reconstituteSig = 'public static reconstitute(\n    id: OrderId,\n    customerId: CustomerId,\n    status: OrderStatus,\n    total: Money,\n    items: OrderItem[],\n    version: number\n  ): Order';
-    assert(dm.includes(reconstituteSig));
-    assert(po.includes(reconstituteSig));
-    assert(po.includes('Money.cents(record.total_amount_cents, record.currency),\n      items,\n      record.version'));
-    assert(!dm.includes('const record = OrderMapper.toPersistence(order)'));
-    assert(dm.includes('const { orderRecord, itemRecords } = OrderMapper.toPersistence(order)'));
-    assert(dm.includes('this.orderRepo.findById(new OrderId(command.orderId))'));
-    assert(dm.includes('this.customerRepo.findById(new CustomerId(command.customerId))'));
-    assert(dm.includes('public peekDomainEvents(): readonly DomainEvent[]'));
-    assert(dm.includes('public clearDomainEvents(): void'));
-    assert(!dm.includes('order.pullDomainEvents()'));
-    assert(po.includes('const domainEvents = order.peekDomainEvents()'));
-    assert(po.includes('order.clearDomainEvents()'));
-    assert(!po.includes('order.pullDomainEvents()'));
-    assert(!po.includes('JOIN customers'));
-    if (logFix) console.error('[FIX] Verified OrderItem/Money API and outbox/context-boundary consistency');
+
+    // Cross-file contract: the OrderItem/Money API taught by DOMAIN-MODELING is the one PERSISTENCE-AND-ORM consumes.
+    assert(dm.includes('public get unitPrice(): Money') && po.includes('item.unitPrice.cents') && !po.includes('item.price.cents'),
+        'OrderItem price API diverges: PERSISTENCE-AND-ORM must consume OrderItem.unitPrice (Money) as defined in DOMAIN-MODELING');
+    assert(!dm.includes('new OrderItem(product.id, product.price, quantity)') &&
+           !dm.includes('this._items[existingIndex] = this._items[existingIndex].increaseQuantity(quantity)'),
+        'Regression: DOMAIN-MODELING reintroduces the removed OrderItem(price)/increaseQuantity mutation API');
+
+    // Cross-file contract: both references teach one Order.reconstitute signature.
+    const reconstituteSig = 'public static reconstitute(\n    id: OrderId,\n    customerId: CustomerId,\n    status: OrderStatus,\n    total: Money,\n    items: OrderItem[],\n    version: number,\n    promotionApplied: boolean = false\n  ): Order';
+    assert(dm.includes(reconstituteSig) && po.includes(reconstituteSig) &&
+           dm.includes('public get promotionApplied(): boolean') && po.includes('public get promotionApplied(): boolean'),
+        'Order.reconstitute/promotionApplied signature diverges between DOMAIN-MODELING and PERSISTENCE-AND-ORM');
+
+    // Cross-file contract: domain events leave the aggregate via peek+clear, never pull.
+    assert(dm.includes('public peekDomainEvents(): readonly DomainEvent[]') &&
+           dm.includes('public clearDomainEvents(): void') &&
+           po.includes('const domainEvents = order.peekDomainEvents()') &&
+           po.includes('order.clearDomainEvents()') &&
+           !dm.includes('order.pullDomainEvents()') && !po.includes('order.pullDomainEvents()'),
+        'Domain events API diverges: aggregates expose peek+clear, and no reference may teach order.pullDomainEvents()');
+
+    // Cross-file contract: version reconciliation after a successful outbox commit.
+    assert(dm.includes('public syncVersion(persistedVersion: number): void') && po.includes('order.syncVersion(committedVersion)'),
+        'Version sync API diverges: PERSISTENCE-AND-ORM must call Order.syncVersion as defined in DOMAIN-MODELING');
+
+    // Cross-file contract: the aggregate and its items persist through one mapper call returning two record sets.
+    assert(dm.includes('const { orderRecord, itemRecords } = OrderMapper.toPersistence(order)') &&
+           !dm.includes('const record = OrderMapper.toPersistence(order)'),
+        'Persistence mapping regression: Order must persist as orderRecord + itemRecords, not a single record');
+
+    // Bounded-context boundary: Order persistence never joins Customer tables.
+    assert(!po.includes('JOIN customers'),
+        'Bounded-context violation: PERSISTENCE-AND-ORM joins across the Order/Customer context boundary');
+
+    if (logFix) console.error('[FIX] Verified TypeScript syntax and cross-reference API invariants');
 } catch (error) {
     console.error('[FIX] Architecture reference snippet check failed:', error.message);
     process.exit(1);
 }
 EOF
-then
-    pass "/aif-architecture reference TypeScript snippets keep valid syntax and consistent OrderItem/Money APIs"
+); then
+    pass "/aif-architecture reference TypeScript snippets parse cleanly and keep cross-reference APIs consistent"
 else
-    fail "/aif-architecture reference TypeScript snippets have stray syntax or inconsistent OrderItem/Money APIs"
+    fail "/aif-architecture reference TypeScript snippets have a parse error or divergent cross-reference APIs"
 fi
 
 EXPLICIT_VAR_B_SECTION="$(awk '

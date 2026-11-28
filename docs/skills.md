@@ -552,13 +552,13 @@ Generates architecture guidelines tailored to your project:
 ```
 /aif-architecture           # Analyze project and recommend
 /aif-architecture layers    # Use Layered Architecture
-/aif-architecture explicit-layers # Use Explicit Architecture (Technical Layer)
+/aif-architecture explicit-layers # Use Explicit Architecture (Architectural Layers)
 /aif-architecture explicit-vertical # Use Explicit Architecture (Vertical Slices By Entity)
 /aif-architecture explicit-vertical --style=subfolders # Vertical Slices with Feature Subfolders
 /aif-architecture explicit-vertical --style=unified    # Vertical Slices with Unified Multi-Action
 /aif-architecture explicit-flat # Use Explicit Architecture (Flat Vertical Slice - Simplified)
 /aif-architecture explicit-layers --policy=strict # Strict architecture (quarantine legacy) on existing project
-/aif-architecture structured-layers # Use Structured Modules (Technical Layer)
+/aif-architecture structured-layers # Use Structured Modules (Technical Layers)
 /aif-architecture structured-vertical # Use Structured Modules (Vertical Slices By Entity)
 /aif-architecture structured-vertical --policy=adapt # Adapt architecture to existing project structure
 /aif-architecture structured # Asks the user which folder structure variant to use
@@ -570,7 +570,7 @@ Generates architecture guidelines tailored to your project:
 **Notes & Flags:**
 - **Legacy aliases:** `clean`, `ddd`, `monolith`, and `vertical` map to current patterns.
 - **Action organization style (`--style=subfolders|unified`):** Required for every pattern except Layered (`subfolders` = Feature Subfolders, `unified` = Unified Multi-Action; takes one value).
-- **Alignment policy (`--policy=adapt|strict`):** Pre-selects the alignment policy on existing codebases (takes one value).
+- **Alignment policy (`--policy=adapt|strict`):** Pre-selects the alignment policy on existing codebases when discrepancies exist (ignored as a no-op on a conforming codebase; takes one value).
 - **Existing-codebase detection:** When evidence is unambiguous, the survey detects the de-facto structural variant and action style for interactive confirmation.
 - **Non-interactive mode:**
   - An unresolved structural variant or action style returns `BLOCKED` (detection does not authorize a material architecture choice).

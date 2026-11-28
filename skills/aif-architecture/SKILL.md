@@ -62,30 +62,18 @@ Execute the steps below in order. Do not write the architecture artifact or upda
 
 ### Step 0: Load configuration and project context
 
-1. Read `.ai-factory/config.yaml` if it exists. If it exists but cannot be read or parsed as YAML, return `BLOCKED`; do not silently use defaults.
-2. Resolve only these configuration keys:
-   - `paths.description` — default `.ai-factory/DESCRIPTION.md`.
-   - `paths.architecture` — default `.ai-factory/ARCHITECTURE.md`.
-   - `language.ui` — default `en`; use for questions and user-facing reports.
-   - `language.artifacts` — default `en`; use for generated or updated Markdown artifacts.
-   The configuration document's root must be a YAML mapping. If `paths` or `language` is present, each must also be a YAML mapping. If either language key is present, it must be a non-empty string. Otherwise return `BLOCKED`; do not guess or silently fall back.
-3. For each path key, use its default only when the key is absent; if present but not a non-empty string, return `BLOCKED` instead of falling back. Require project-relative paths (reject absolute paths), normalize `.` and `..` segments, reject any path escaping the project root, and do not expand environment variables or `~`. Normalize resolved paths using the host filesystem's comparison semantics (including case sensitivity) before checking for collisions. If any existing path component is a symlink, verify via available read-only tooling that its target stays inside the project root; if this cannot be established, return `BLOCKED` instead of writing through an unverified symlink. Compare both normalized paths and verified canonical destinations for collisions.
-4. If the resolved architecture path is the same as the DESCRIPTION path, or either path resolves to root `AGENTS.md`, return `BLOCKED` before any write; these path collisions could overwrite project context or a companion file.
-5. If invoked by `/aif`, use the configuration written for that setup run; do not re-resolve language choices or ask for them again.
-6. Read the resolved DESCRIPTION file if it exists. If it exists but is unreadable, return `BLOCKED` with its path. Extract:
-   - project purpose and type;
-   - languages, frameworks, databases, ORMs, and deployment model;
-   - team size and expected scale, when stated;
-   - domain complexity and non-functional requirements.
-7. Ensure the available context is sufficient to evaluate architecture. At minimum, it must establish what is being built, the principal technology stack, and the material domain or operational constraints. Team size and expected scale are supporting factors: use them when stated, but do not invent them.
-8. If DESCRIPTION does not exist or its content is insufficient:
-   - If the user supplied the missing details in the current conversation or invocation, combine them with the file content.
-   - Otherwise, in interactive mode, ask one focused question at a time via `AskUserQuestion` (per the Runtime-aware questions policy). Start with the missing project purpose/type, then ask about the principal technology stack, then material domain or operational constraints. Ask about team size or expected scale only when those facts are needed and are not available.
-   - In non-interactive mode, return `BLOCKED` with the specific missing context. Do not infer a project type or recommend a pattern without sufficient evidence.
-9. Record whether the resolved architecture path exists and whether it is a regular file. If the path exists but is a directory, device, socket, or other non-regular object, return `BLOCKED`; do not attempt to overwrite it. Do not modify the artifact in this step.
-10. Read `.ai-factory/skill-context/aif-architecture/SKILL.md` and `.ai-factory/skill-context/global-skill-context.md` if they exist. If an existing skill-context file cannot be read, return `BLOCKED` with its path. Extract all project-specific rules and constraints so they govern decision resolution, artifact generation, and validation.
-
-Do not read or write unrelated configuration keys.
+1. Read `.ai-factory/config.yaml` if it exists; if unreadable or invalid YAML (or if root/`paths`/`language` is not a mapping, or present path/language keys are not non-empty strings), return `BLOCKED` without falling back to defaults.
+2. Resolve only these keys (do not read or write unrelated keys):
+   - `paths.description` — default `.ai-factory/DESCRIPTION.md`
+   - `paths.architecture` — default `.ai-factory/ARCHITECTURE.md`
+   - `language.ui` — default `en` (questions and reports)
+   - `language.artifacts` — default `en` (generated/updated Markdown artifacts)
+   If invoked by `/aif`, reuse the configuration written for that run without re-asking language choices.
+3. Validate resolved paths: require project-relative paths (reject absolute paths, `..` escapes, env vars, and `~`), verify any symlink component stays inside the project root, and return `BLOCKED` on unverified symlinks or path collisions: the resolved architecture path must differ from the resolved DESCRIPTION path, and neither may resolve to root `AGENTS.md` (compare normalized paths and verified canonical destinations using host comparison semantics). If the resolved architecture path exists and is not a regular file, return `BLOCKED`.
+4. Read the resolved DESCRIPTION file if it exists (if unreadable, return `BLOCKED` with its path) and extract project purpose/type, languages, frameworks, databases/ORMs, deployment model, stated team size/scale, and domain/operational constraints.
+5. Ensure context establishes what is built, the principal stack, and material constraints (team size/scale are supporting only; do not invent them):
+   - If insufficient in interactive mode, combine any conversation details and ask one focused question at a time via `AskUserQuestion` (purpose/type → stack → constraints; team size/scale only if needed).
+   - In non-interactive mode, return `BLOCKED` with the specific missing context.
 
 ### Step 1: Load architecture references
 
@@ -136,7 +124,7 @@ Apply these sources in descending order of authority:
 4. The workflow's detection rules applied to repository evidence.
 5. Declared defaults in this skill and its references.
 
-Do not reuse choices from earlier, separate architecture runs unless the user explicitly repeats them in the current run. A lower-priority source must never override a higher-priority choice. Within the same priority level, use the latest unambiguous explicit user instruction in the current run (for repeated command options, use the last valid occurrence per Step 3.1). If chronology does not resolve conflicting explicit choices, ask one focused question via `AskUserQuestion` in interactive mode or return `BLOCKED` in non-interactive mode. Configuration values are authoritative only for the keys explicitly resolved in Step 0; they do not silently select a pattern, variant, style, or alignment policy. Do not infer approval from a default, recommendation, or preselected option.
+Do not reuse choices from earlier, separate architecture runs unless the user explicitly repeats them in the current run. Within the same priority level, use the latest unambiguous explicit user instruction in the current run; if chronology does not resolve conflicting explicit choices, ask one focused question via `AskUserQuestion` in interactive mode or return `BLOCKED` in non-interactive mode. A lower-priority source never overrides a higher-priority choice, configuration values are authoritative only for the keys explicitly resolved in Step 0 (they never select a pattern, variant, style, or alignment policy on their own), and a default, recommendation, or preselected option is not approval.
 
 ### Step 3: Resolve the architecture pattern
 
@@ -144,15 +132,14 @@ Resolve the base pattern before resolving its variant, alignment policy, or acti
 
 #### 3.1 Parse invocation arguments
 
-Parse the complete invocation once, before resolving any decision. Parsing is case-sensitive and uses the exact token spellings shown below.
+Parse the complete invocation once (case-sensitive):
 
-1. Parse `--style=VALUE` and `--policy=VALUE` wherever they occur in the invocation, independently of positional tokens. The value is the text after the first `=`. A recognized option and its value are never positional tokens.
-2. For each option, retain the last valid occurrence. An invalid occurrence is reported and ignored; it does not erase an earlier valid occurrence. If an option is repeated and a later valid occurrence overrides an earlier valid one, report the override.
-3. A token beginning with `--` that is not one of the two supported options, or that uses a malformed form (including a missing `=` or empty value), is an unrecognized option. Report it and do not reinterpret it as a positional token.
-4. All remaining tokens are positional tokens. Parse them using the table and rules below. Do not infer intent from free-form text or from a token that is not listed.
-5. A clear natural-language choice made by the user in the current architecture run also counts as an explicit choice when it maps unambiguously to one canonical pattern, variant, style, or policy. Do not reuse choices from earlier, separate runs. If the wording could map to more than one choice, ask one focused clarification question via `AskUserQuestion` (or return `BLOCKED` in non-interactive mode); do not guess. A question, preference hint, or description of project needs is not itself a choice.
-
-Recognized pattern tokens:
+1. Parse `--style=VALUE` (`subfolders|unified`) and `--policy=VALUE` (`adapt|strict`) anywhere in the invocation. For repeated options, keep the last valid occurrence and report any override; invalid values or unsupported/malformed `--` flags are reported and ignored without treating them as positional tokens.
+2. Parse remaining positional tokens (if any) strictly against the table below:
+   - When at least one positional token is present, the first must be a recognized pattern token; if unrecognized, return `BLOCKED` and request a valid pattern token (do not fall back to auto-recommendation).
+   - If the first token resolves only a base pattern (`structured`, `explicit`, `microservices`), only the immediately following positional token may resolve a variant, and only one valid for that pattern per the table below (`structured layers|vertical`, `explicit layers|vertical|flat`, `microservices single|monorepo`).
+   - Any extra or mismatched positional token is reported as unrecognized and ignored.
+3. Unambiguous natural-language choices in the current run also count as explicit choices; if wording is ambiguous, clarify via `AskUserQuestion` (or return `BLOCKED` in non-interactive mode). (`clean`, `ddd`, and `monolith` select no variant; `clean` does not imply Greenfield.)
 
 | Token | Resolved pattern | Variant resolved by token |
 |---|---|---|
@@ -171,21 +158,7 @@ Recognized pattern tokens:
 | `microservices-single` | Microservices | Single Service Repository |
 | `microservices-monorepo` | Microservices | Monorepo |
 
-Positional parsing rules:
-
-1. The first positional token must be a recognized pattern token. If there are no positional tokens, no explicit pattern was supplied. If the first positional token is unrecognized, report it; do not search later tokens for a replacement pattern.
-2. If the first token resolves a pattern but not a variant, only the immediately following positional token may resolve the variant, and only when valid for that pattern:
-   - `structured layers` or `structured vertical`;
-   - `explicit layers`, `explicit vertical`, or `explicit flat`;
-   - `microservices single` or `microservices monorepo`.
-3. A token that resolves a different pattern, an invalid variant, or any extra positional token is unrecognized. Report it; do not reinterpret it as a new pattern.
-4. A token that already resolves a variant cannot consume another variant token. For example, `explicit-layers vertical` reports `vertical` as unrecognized.
-5. Legacy aliases resolve exactly as shown in the table. `clean`, `ddd`, and `monolith` do not implicitly select a structural variant.
-6. A standalone `vertical` token resolves Explicit Architecture with Vertical Slice By Entity, as specified in the table.
-7. If the first positional token is unrecognized, return `BLOCKED` and request a valid pattern token; do not fall back to automatic recommendation. If an extra positional token follows a valid pattern/variant selection, report it as unrecognized and continue with the already resolved selection. Never reinterpret an unrecognized token as another pattern or variant.
-8. The legacy token `clean` is an alias for Explicit Architecture; determine codebase classification (Greenfield vs Existing codebase) independently in Step 2.
-
-If a recognized pattern token or an unambiguous conversational pattern choice is present, use it and skip automatic pattern recommendation. If no explicit pattern choice is present, evaluate the project using the decision matrix in `references/INDEX.md`.
+If an explicit pattern choice is present, use it and skip automatic recommendation; otherwise evaluate the project via `references/INDEX.md`.
 
 #### 3.2 Evaluate when no pattern was specified
 
@@ -244,80 +217,42 @@ For a Greenfield project with no explicit variant:
 - Interactive mode: present the canonical default as the recommendation, explain briefly why it is the default, and ask the user via `AskUserQuestion` to confirm it or choose another available variant.
 - Non-interactive mode: return `BLOCKED` with the canonical default, the available alternatives, and their canonical tokens. A structural variant is a material architecture decision, not an optional preference.
 
-If an explicit variant conflicts with observed structure, keep the explicit variant and report the mismatch; do not ask the user to reconfirm it.
-
 Detection rules for Existing codebases:
 
 - **Microservices:** one independently deployable service root indicates Single Service Repository; multiple independently deployable service roots in one repository indicate Monorepo. A directory containing several modules is not, by itself, evidence of multiple services.
 - **Structured Modules:** per-entity slice folders indicate Vertical Slices By Entity. If there are no per-entity slices but there are role-named technical-layer folders, detect Technical Layers. Otherwise, mark the variant ambiguous.
 - **Explicit Architecture:** per-entity slices containing `Application`, `Infrastructure`, or `Presentation` role folders indicate Vertical Slice By Entity. Per-entity slices without those nested layer folders indicate Flat Vertical Slice - Simplified. If there are no per-entity slices but there are architectural ring/layer folders, detect Architectural Layers. If slices disagree, mark the variant ambiguous.
 
-An explicit variant always wins over detection. Report any mismatch between the requested variant and the observed structure; do not silently rewrite the user's choice.
+An explicit variant always wins over detection. Report any mismatch between the requested variant and the observed structure without asking to reconfirm or rewriting the user's choice.
 
 ### Step 5: Resolve the alignment policy
 
-This step applies only to Existing codebases. Greenfield projects skip it.
+This step applies only to Existing codebases; for Greenfield projects, skip it and report any Adapt/Strict choice or `--policy` flag as an ignored no-op.
 
-Compare the surveyed structure with the canonical structure and dependency rules for the exact pattern and variant resolved in Steps 3-4. Use the selected pattern reference as the authority.
+Compare the surveyed structure against the canonical structure and dependency rules in the selected pattern reference. A discrepancy exists only when observed code (including framework starter scaffolding) violates architectural placement or dependency direction (e.g., domain logic or DB queries in routes/pages, ORM-coupled starter models where pure domain is required, inward infrastructure imports, or cross-module private imports). Missing canonical folders, pure bootstrap/layout/config files, stack-idiomatic casing/synonyms, and local code quality issues are **not** discrepancies.
 
-A discrepancy exists only when observed project code (including framework-generated starter scaffolding) has a structural placement or dependency direction that the selected architecture does not permit. Examples include domain logic or direct DB access placed in a delivery/starter route or page layer, infrastructure/ORM-coupled starter models where the target requires pure domain isolation, infrastructure dependencies flowing inward, or a module importing another module's private implementation.
-
-The following are not discrepancies by themselves:
-
-- a canonical directory or file that does not yet exist;
-- pure framework bootstrap entry points, generated framing layouts, or configuration files in their idiomatic bootstrap/presentation role (provided they do not contain domain logic or forbidden dependencies);
-- different casing or stack-idiomatic names for the same architectural role;
-- a different but reference-approved synonymous directory name;
-- a file-level quality concern that does not change architectural placement or dependency direction.
-
-Resolve the policy as follows:
-
-1. Determine whether any discrepancy exists. If none exist, fix the policy as `Strict (already conforming)` and report any Adapt/Strict choice or `--policy` value as an ignored no-op; do not ask for a policy choice.
-2. If one or more discrepancies exist, use an unambiguous explicit user choice of Adapt or Strict (in natural language or as the last valid `--policy` value parsed in Step 3.1). Report and ignore malformed or unsupported option values; if no explicit choice remains, treat the policy as unspecified.
-
-**No discrepancies — conforming**
-
-Set the alignment policy to `strict (already conforming)`. This means new code follows the selected architecture. It does not create a legacy quarantine section because no non-conforming legacy structure was found. Do not ask the user to choose `adapt` or `strict`.
-
-**One or more discrepancies**
-
-- `--policy=adapt` selects Adapt.
-- `--policy=strict` selects Strict.
-- Repeated and invalid values follow the parser rules in Step 3.1.
-
-Without a valid explicit policy choice:
-- Interactive mode: ask the user via `AskUserQuestion` to choose:
-  1. **Adapt** — adapt the architecture guidelines to fit the existing project structure (document the real folder tree, pragmatic boundaries within current roots, and actual deviations without requiring structural rewrites).
-  2. **Strict** — enforce the pure canonical target architecture (canonical target tree, strict boundaries, logical quarantine of non-conforming legacy paths without physical file relocation, and a concrete migration map for future refactoring).
-- Non-interactive mode: return `BLOCKED` with the detected discrepancies and the two policy options.
-
-Policy semantics:
-
-- **Adapt:** adapt the architecture guidelines to the **actual existing project structure**. `## Folder Structure` documents the real observed directories (showing only minimal incremental placement for new code within existing roots); `## Dependency Rules`, `## Layer/Module Communication`, and `## Code Examples` use the project's actual paths, classes, and pragmatic boundaries without forcing an idealized tree or full ports/mappers rewrite. Add `Code Organization Note` and `Current-State Deviations` to record material boundary violations separately from allowed rules without presenting broken dependencies as approved patterns.
-- **Strict:** generate the **pure canonical target architecture** (`## Folder Structure`, `## Dependency Rules`, `## Layer/Module Communication`, and `## Code Examples`) strictly according to the chosen pattern, variant, and style without compromising for existing files. Add `Legacy vs New Code Policy` where non-conforming existing code is isolated logically without physical file relocation (existing non-conforming locations stay frozen; no files are moved or renamed automatically), define adapter/facade interoperability rules so legacy coupling does not leak into new code, include concrete migration instructions mapping existing non-conforming paths to target architectural locations with required namespace, configuration, and binding updates, and outline an ordered immediate-alignment path. The user decides whether to physically relocate legacy code into a dedicated quarantine folder or refactor it into the target architecture in future tasks. New code follows the target architecture; migrate legacy code only when a planned task explicitly touches that area or the user requests a refactor.
-
-The alignment policy does not apply to Greenfield projects. Any natural-language Adapt/Strict choice or `--policy` value on a Greenfield project is a no-op; report it as ignored. For a conforming Existing codebase, use `Strict (already conforming)` regardless of an Adapt/Strict choice or `--policy` value, report that choice/value as a no-op, and do not create an Adapt or legacy-quarantine section.
+1. **No discrepancies — conforming:** Set the alignment policy to `Strict (already conforming)`. Report any Adapt/Strict choice or `--policy` flag as an ignored no-op, do not prompt, and omit Adapt or legacy-quarantine sections.
+2. **One or more discrepancies:** Use an explicit choice (`--policy=adapt` → Adapt, `--policy=strict` → Strict, or unambiguous natural language). Otherwise:
+   - Interactive mode: ask the user via `AskUserQuestion` to choose:
+     1. **Adapt** — adapt guidelines to the **actual existing project structure** (real folder tree, pragmatic boundaries, and `Current-State Deviations` without structural rewrites).
+     2. **Strict** — enforce the **pure canonical target architecture** (canonical target tree, logical legacy quarantine without moving files, adapter/facade isolation, and migration map).
+   - Non-interactive mode: return `BLOCKED` with the detected discrepancies and both policy options.
 
 ### Step 6: Resolve action organization style
 
-Layered Architecture has no style choice. It always uses unified per-entity Controller/Service files. Skip this step for Layered; any natural-language Style 1/Style 2 choice or `--style` value is a no-op and must be reported as ignored.
+Layered Architecture has no style choice (always unified per-entity files); skip this step for Layered and report any Style 1/Style 2 choice or `--style` flag as an ignored no-op.
 
-For all other patterns, apply one chosen style consistently (throughout the generated folder tree under Greenfield/Strict, and for new features/slices under Adapt):
+For all other patterns, apply one style consistently (across the whole tree under Greenfield/Strict, and for new features/slices under Adapt):
 
-- **Style 1 — Feature Subfolders:** each use case has its own `[FeatureName]/` folder in every layer it touches, including delivery, with its use-case DTO placed inside that feature folder. Shared backend schemas and base DTOs belong in entity-level `_Shared/` (`Slices/[EntityName]/_Shared/`), intra-channel assets in `[Channel]/_Shared/`, and cross-channel UI in `Presentation/Web/_Shared/Components/`, as prescribed by `references/INDEX.md`; feature folders must not import directly from sibling feature folders.
-- **Style 2 — Unified Multi-Action:** use per-entity Controller/Service files and place related DTOs next to the service, following the selected pattern reference.
+- **Style 1 — Feature Subfolders:** each use case has its own `[FeatureName]/` folder in every layer it touches with its DTO inside; shared assets live in `_Shared/` per `references/INDEX.md` with no lateral imports between sibling feature folders.
+- **Style 2 — Unified Multi-Action:** per-entity Controller/Service files with related DTOs placed next to the service, per the selected pattern reference.
 
-Resolve style in this order, using an unambiguous explicit user choice of Style 1 or Style 2, whether supplied in natural language or as the last valid `--style` value parsed in Step 3.1. A malformed or unsupported option value is reported and ignored; if no explicit choice remains, style is unspecified.
-
-1. A valid `--style=subfolders` or an unambiguous natural-language choice of Style 1 selects Style 1.
-2. A valid `--style=unified` or an unambiguous natural-language choice of Style 2 selects Style 2.
-3. When no valid explicit style was supplied (neither in arguments nor in natural language):
-   - Interactive mode: if an existing codebase clearly demonstrates one style, show that evidence and ask the user via `AskUserQuestion` whether to keep it or choose the other style; otherwise present Style 1 (Feature Subfolders) and Style 2 (Unified Multi-Action) via `AskUserQuestion` and require the user's explicit selection.
+1. `--style=subfolders` or unambiguous Style 1 choice selects Style 1; `--style=unified` or unambiguous Style 2 choice selects Style 2.
+2. When no valid explicit style was supplied (neither in arguments nor in natural language):
+   - Interactive mode: if the codebase clearly demonstrates one style, show that evidence and ask via `AskUserQuestion` whether to keep it or switch; otherwise present Style 1 (Feature Subfolders) and Style 2 (Unified Multi-Action) via `AskUserQuestion` and require an explicit selection.
    - Non-interactive mode: return `BLOCKED` with the two style options (`--style=subfolders` for Style 1 — Feature Subfolders, and `--style=unified` for Style 2 — Unified Multi-Action), including any clearly detected style and its evidence.
 
-If an explicit style conflicts with the detected style, the explicit choice wins and the mismatch is reported. Repeated and invalid option values follow the parser rules in Step 3.1.
-
-Do not infer Style 1 from the mere presence of a folder named after an entity. The survey must show use-case-specific subfolders in the relevant layers. Do not infer Style 2 from a single file; confirm the pattern across representative entities.
+If an explicit style conflicts with the detected style, the explicit choice wins and the mismatch is reported. Do not infer Style 1 merely from entity-named folders (require use-case subfolders across layers), or Style 2 from a single file.
 
 ### Step 7: Generate ARCHITECTURE.md
 
@@ -371,20 +306,11 @@ Use this structure, adapting headings and prose to the artifact language while p
 
 Generation rules:
 
-1. Use the exact resolved pattern, variant, style, and alignment policy. Under Greenfield or Strict, use the canonical tree and do not combine folder trees from different variants. Under Adapt, preserve the existing repository roots in `Folder Structure` and adapt the chosen pattern's boundaries and new-feature placement to fit the existing layout.
-2. Adapt every code example to the project's actual language, framework, imports, naming, and conventions. Never use examples from another language merely because they appear in a reference.
-3. Use stack-idiomatic names and casing. The reference folder names describe architectural roles; they are not mandatory literal casing.
-4. Apply the selected variant's domain/model placement:
-   - **Explicit Architecture:** pure domain entities belong in the Domain role (directly or in stack-idiomatic subfolders); aggregates may group child entities. Pure cross-entity domain rules belong in Domain Services. Outbound interfaces belong in Domain Ports/Interfaces.
-   - **Structured Modules:** rich domain models belong in the selected module's Models role.
-   - **Layered Architecture:** models/entities belong in the Models role.
-   - **Microservices:** each service follows the selected service template; domain entities and outbound interfaces remain inside that service.
-5. Apply the selected style consistently across all relevant layers and delivery channels (for Greenfield/Strict across the whole tree, and for Adapt for newly added features/slices while keeping existing roots intact). Add `[Channel]` folders only where the reference prescribes them and only when the project serves multiple audiences.
-6. Under Adapt, base `Folder Structure`, `Dependency Rules`, `Layer/Module Communication`, and `Code Examples` on the actual existing codebase rather than an idealized unbuilt target tree; record actual boundary violations separately in `Current-State Deviations` and never describe a broken dependency as an allowed target rule.
-7. Under Strict with discrepancies, keep `Folder Structure`, `Dependency Rules`, and `Code Examples` strictly canonical without compromising for existing files; define logical quarantine boundaries for non-conforming existing code without physically moving or renaming files, specify adapter/facade interoperability rules, and include concrete file migration mappings (`existing path -> target path`) plus an ordered immediate-alignment path. The user decides whether to physically relocate legacy code or refactor it into the target architecture.
-8. Include only architectural rules supported by the selected references and project evidence. Mark assumptions explicitly.
-9. Keep the artifact actionable. Avoid generic principles that do not change implementation decisions.
-10. Apply all project-specific rules from skill-context (`.ai-factory/skill-context/aif-architecture/SKILL.md` and `global-skill-context.md`). The template is a base structure: if a skill-context rule requires specific sections, principles, constraints, or custom layouts, augment the generated ARCHITECTURE.md accordingly.
+1. Use the exact resolved pattern, variant, style, and alignment policy. Follow the selected pattern reference and `references/INDEX.md` for canonical layout, domain/model placement, `[Channel]` folders, and `_Shared/` scoping. Under Greenfield or Strict, do not combine trees from different variants; under Adapt, preserve existing repository roots and apply the selected style for newly added features/slices while keeping existing roots intact.
+2. Adapt every code example to the project's actual language, framework, imports, naming, and stack-idiomatic casing (never copy examples from another language verbatim).
+3. Under Adapt, base `Folder Structure`, `Dependency Rules`, `Layer/Module Communication`, and `Code Examples` on the actual existing codebase; list boundary violations separately in `Current-State Deviations` and never present broken dependencies as allowed rules.
+4. Under Strict with discrepancies, keep `Folder Structure`, `Dependency Rules`, and `Code Examples` strictly canonical and include the `Legacy vs New Code Policy` sections below.
+5. Include only rules supported by the selected references and project evidence (mark assumptions explicitly), keep guidance actionable, and enforce all `skill-context` rules per `Shared project skill-context`.
 
 #### Required policy-section content
 
@@ -437,25 +363,13 @@ If a row already points to the resolved path, leave it unchanged. If an existing
 
 ### Step 9: Validate and report
 
-Before reporting success, validate the result against this checklist:
+Before reporting success, verify the written files exist and match this checklist:
 
-- [ ] The architecture artifact is at the resolved `paths.architecture`.
-- [ ] Its pattern and variant match the resolved decisions.
-- [ ] Under Greenfield/Strict, the folder tree matches the selected pattern, variant, and style; under Adapt, existing repository roots are preserved and new-feature placement follows the selected style.
-- [ ] The dependency rules match the selected pattern reference (or Adapt's pragmatic existing-layout boundaries).
-- [ ] All examples use the project's language and framework.
-- [ ] Domain/model placement matches the selected pattern (or follows Adapt's pragmatic baseline with deviations documented separately).
-- [ ] All project-specific rules from skill-context (`.ai-factory/skill-context/aif-architecture/SKILL.md` and global) are satisfied and incorporated.
-- [ ] The alignment-policy content matches the project state: Greenfield has Code Organization Policy; Existing with discrepancies has exactly one of Adapt or Strict policy sections; Existing and conforming has no additional alignment-policy section.
-- [ ] If the selected policy is Adapt, `Folder Structure`, `Dependency Rules`, and `Code Examples` reflect the actual existing codebase layout and pragmatic boundaries, and deviations are listed separately from allowed rules.
-- [ ] If the selected policy is Strict with existing discrepancies, `Folder Structure`, `Dependency Rules`, and `Code Examples` follow the canonical target architecture without compromising for existing files, legacy quarantine is defined logically without physical file relocation, adapter/facade interoperability is specified, and file migration instructions plus immediate alignment steps are provided.
-- [ ] If existing discrepancies were found (legacy quarantine under Strict or deviations under Adapt), report guidance names the concrete affected paths, explains the boundary/quarantine status clearly, states actionable immediate steps to align the codebase, and focuses strictly on architectural discrepancies and legacy code without recommending unrelated commands.
-- [ ] The DESCRIPTION pointer, if updated, references the resolved path and the artifact's actual pattern.
-- [ ] The AGENTS.md row, if updated, references the resolved path.
-- [ ] Companion pointers were changed only after the architecture artifact write succeeded.
-- [ ] The resolved architecture path does not collide with DESCRIPTION.md or root AGENTS.md.
+- [ ] Artifact written to resolved `paths.architecture` (no collision with DESCRIPTION.md or root `AGENTS.md`), matching the resolved pattern, variant, style, stack idioms, and `skill-context` rules.
+- [ ] Alignment-policy sections match project state: Greenfield → `Code Organization Policy`; Conforming existing → none; Discrepancies + Adapt → existing layout/boundaries + separate `Current-State Deviations`; Discrepancies + Strict → canonical layout + logical quarantine (no moved files) + interoperability adapters + migration map and immediate alignment steps.
+- [ ] Companion pointers (`DESCRIPTION.md`, root `AGENTS.md`) updated only after the artifact write succeeded, using resolved paths and `language.artifacts`.
 
-If any check fails or a skill-context rule is violated, correct the artifact or companion pointer before presenting success; if it cannot be corrected safely, report failure and identify the affected path. If an artifact write reports failure, inspect the actual path before reporting its state; do not claim the previous content remains intact unless verified. Do not claim validation that was not performed.
+If any check fails, fix it before presenting success; if a write fails, inspect the actual path before reporting its state and never claim unverified checks.
 
 Present the final report in resolved `language.ui`:
 
@@ -489,8 +403,6 @@ Present the final report in resolved `language.ui`:
 
 [Localized closing sentence in `language.ui` about workflow skills following these architecture guidelines.]
 ```
-
-Do not report success unless the file write completed. Validate that all updated files exist and match their expected paths.
 
 ## Artifact Ownership
 

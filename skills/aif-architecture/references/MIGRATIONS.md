@@ -44,7 +44,7 @@ src/                                           src/
 │   └── OrderController.{ext} ───────┐         │   │   └── OrderController.{ext}
 ├── Services/                        │         │   ├── Services/
 │   ├── UserService.{ext}            │         │   │   ├── OrderService.{ext}
-│   └── OrderService.{ext} ──────────┼───────> │   │   └── PlaceOrderService.{ext}
+│   └── OrderService.{ext} ──────────┼───────> │   │   └── FinalizeOrderService.{ext}
 ├── Repositories/                    │         │   ├── Repositories/
 │   ├── UserRepository.{ext}         │         │   │   └── OrderRepository.{ext}
 │   └── OrderRepository.{ext} ───────┤         │   └── Models/
@@ -247,7 +247,7 @@ src/[ModuleName]/                           src/[ModuleName]/
 │                                           │   │   ├── _Shared/                     # Prevents lateral feature imports
 ├── Services/                               │   │   │   ├── Schemas/                 # Validation schemas
 │   ├── UserService.{ext} ─────── split ──> │   │   │   └── Dtos/                    # Base DTOs
-│   ├── PlaceOrderService.{ext}             │   │   │
+│   ├── FinalizeOrderService.{ext}          │   │   │
 │   └── CreateUserDto.{ext}                 │   │   ├── CreateUser/                  # Isolated feature folder (Style 1)
 │                                           │   │   │   ├── CreateUserAction.{ext}
 ├── Repositories/                           │   │   │   ├── CreateUserHandler.{ext}
@@ -405,7 +405,7 @@ Data Mapper (4-Tier Decoupled Architecture):
 │                                           │ (mapped via OrderMapper)                       │
 │                                           ▼                                                │
 │ 3. PERSISTENCE RECORD SCHEMA (Infrastructure Layer)                                        │
-│    interface OrderTableRecord { id: string; total_cents: number; currency: string; }       │
+│    interface OrderTableRecord { id: string; total_amount_cents: number; currency: string; }│
 │                                                                                            │
 │ 4. REPOSITORY ADAPTER (Infrastructure Layer)                                               │
 │    class PostgresOrderRepository implements OrderRepositoryPort { ... }                   │
@@ -433,15 +433,17 @@ Create `Domain/Order.{ext}`:
 
 #### Step 4: Implement the Bi-Directional Data Mapper
 Inside `Infrastructure/Persistence/OrderMapper.{ext}`, create pure conversion functions:
-- `toDomain(record: OrderTableRecord): Order` — hydrates the pure entity from database fields.
-- `toPersistence(domain: Order): OrderTableRecord` — flattens the pure entity into database columns.
+- `toDomain(record: OrderTableRecord, itemRecords: OrderItemTableRecord[]): Order` — hydrates the pure entity from database records.
+- `toPersistence(order: Order): { orderRecord: OrderTableRecord; itemRecords: OrderItemTableRecord[] }` — flattens the pure entity into database records.
 
 #### Step 5: Declare the Repository Port and Implement the Adapter
-- In `Domain/Ports/OrderRepository.{ext}`, define the interface:
+- In `Domain/Ports/OrderRepositoryPort.{ext}`, define the interface:
   ```typescript
-  interface OrderRepository {
+  interface OrderRepositoryPort {
     findById(id: OrderId): Promise<Order | null>;
     save(order: Order): Promise<void>;
+    nextIdentity(): OrderId;
+    nextItemIdentity(): OrderItemId;
   }
   ```
 - In `Infrastructure/Persistence/PostgresOrderRepository.{ext}`, implement the port using the database driver and `OrderMapper`.
@@ -456,8 +458,11 @@ await order.save(); // Entity performs database I/O
 
 // ✅ AFTER (Data Mapper):
 const order = await this.orderRepo.findById(id);
-order.applyDiscount(discountRate); // Pure business method
-await this.orderRepo.save(order); // Persistence handled by repository adapter
+if (!order) throw new OrderNotFoundException(id);
+// `region` is a pure domain value resolved earlier via CustomerSummaryPort (ACL) — never taken from the request
+if (order.applyPromotionalDiscount(region)) { // Pure business method
+  await this.orderRepo.save(order); // Persistence handled by repository adapter
+}
 ```
 
 ---

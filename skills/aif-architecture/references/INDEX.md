@@ -195,7 +195,7 @@ When multiple feature subfolders of the same entity share assets (e.g., a shared
 3. **No Lateral Feature Imports:** A feature subfolder must not import directly from a sibling feature subfolder (e.g., `UpdateUser` does not import from `CreateUser`). Shared backend assets are placed in entity-level `_Shared/`, and shared UI assets in presentation `_Shared/`.
 
 ### Channel Handling
-`[Channel]` distinguishes multiple audiences served by the same delivery folder. It applies only where the trees show delivery folders (`Api/`, `Web/` in the Explicit Architecture variants and the single-microservice `Api/`), and only when the project serves multiple audiences — omit `[Channel]/` entirely for single-channel projects:
+`[Channel]` distinguishes multiple audiences served by the same delivery folder. In the pattern trees, it is shown where dedicated delivery folders appear (`Api/`, `Web/` in the Explicit Architecture variants and the single-microservice `Api/`), and may also be applied in Layered or Structured Modules delivery folders (`Controllers/[Channel]/`, `Http/[Channel]/`) when a project serves multiple audiences — omit `[Channel]/` entirely for single-channel projects:
 - **Style 1:** A `[Channel]/` folder sits above the feature folders: `[Channel]/[FeatureName]/[FeatureName]Action.{ext}`. Each channel maintains its own `[Channel]/_Shared/` for intra-channel helpers and serializers.
 - **Style 2, Explicit architectural layers and vertical slice variants:** Channel folders sit under `Api/`/`Web/`: `[Channel]/[EntityName]Controller.{ext}`.
 - **Style 2, flat slices:** Flat stays flat — no channel folders; the channel becomes a file prefix: `[Channel][EntityName]Controller.{ext}` (e.g. `AdminUserController.{ext}`).

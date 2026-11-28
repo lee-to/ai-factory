@@ -54,7 +54,7 @@ When a team maintains an individual service in its own Git repository:
 │   │   # ── Style 1: Feature Subfolders ──
 │   │   # ├── [Channel]/
 │   │   # │   ├── _Shared/                    # Intra-channel shared helpers
-│   │   # │   └── [FeatureName]/[FeatureName]Controller.{ext}
+│   │   # │   └── [FeatureName]/[FeatureName]Action.{ext}
 │   │   # └── Middleware/
 │   │
 │   ├── Application/                            # Use cases & application orchestration
@@ -62,7 +62,7 @@ When a team maintains an individual service in its own Git repository:
 │   │   └── [EntityName]Service.{ext}
 │   │   # ── Style 1: Feature Subfolders ──
 │   │   # └── [FeatureName]/
-│   │   #     ├── [FeatureName]Service.{ext}
+│   │   #     ├── [FeatureName]Handler.{ext}
 │   │   #     └── [FeatureName]Dto.{ext}
 │   │
 │   ├── Domain/                                 # Pure business logic, entities, ports

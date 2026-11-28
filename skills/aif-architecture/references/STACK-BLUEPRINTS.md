@@ -34,7 +34,7 @@ When a language compiler, package manager, or framework idiom establishes conven
 - **PSR-4 Namespace Alignment:** In modern PHP, every directory structure directly maps to a PHP namespace according to PSR-4 (`App\Modules\Ordering\Actions\CreateOrderAction` maps to `app/Modules/Ordering/Actions/CreateOrderAction.php`). Any mismatch between folder path and namespace breaks Composer autoloading.
 - **Active Record (Eloquent) Boundary Trap:** Eloquent combines business data and database connection logic in a single class. In modular architectures, **cross-module Eloquent relationships are strictly forbidden**:
   - ❌ *Anti-Pattern:* An `Order` model in the `Ordering` module declaring `public function customer() { return $this->belongsTo(\App\Modules\Customer\Models\Customer::class); }`. This allows cross-module SQL `JOIN`s, breaking modular database boundaries.
-  - ✅ *Correct:* Store raw scalar identifiers (`public int $customer_id`) and fetch customer data across boundaries via a DTO or public module service call.
+  - ✅ *Correct:* Store raw scalar identifiers (in Eloquent via `$fillable`/`$casts` and `@property int $customer_id` PHPDoc — never declare an uninitialized `public int $customer_id` property on an Eloquent `Model`, as it shadows `__get`/`__set` attribute access; in pure POPO/Cycle entities, use `private int $customerId`) and fetch customer data across boundaries via a DTO or public module service call.
 - **Modern PHP 8.2+ Idioms:**
   - **`readonly class`:** Use `readonly class` for immutable DTOs and Value Objects (`readonly class OrderItemData`).
   - **Constructor Property Promotion:** Avoid boilerplate setters and getters by declaring properties directly in `__construct(public string $email)`.
@@ -216,7 +216,7 @@ src/
 
 - **Short, Lowercase Package Names:** Go packages must be short, lowercase single words (`order`, `billing`, `customer`), never snake_case, camelCase, or plural.
 - **Compiler-Enforced Privacy via `internal/`:** Any package placed inside an `internal/` directory cannot be imported by packages outside its parent tree. This is enforced directly by the Go compiler (`go build`).
-- **The Stuttering Anti-Pattern:** Naming packages `models`, `services`, `controllers`, or `utils` is considered a major anti-pattern in Go. It causes stuttering identifiers (`models.User`, `services.OrderService`), cyclic imports, and breaks encapsulation.
+- **Avoid Generic Layer Packages & Stuttering:** Naming packages `models`, `services`, `controllers`, or `utils` is an anti-pattern in Go — it leads to generic layer-coupled identifiers (`models.User`, `services.OrderService`), cyclic imports, and broken encapsulation. Likewise, avoid package-type stuttering inside capability packages (prefer `order.Service` over `order.OrderService`).
 - **Interface Placement (Consumer Defines):** In Go, interfaces should ideally be defined where they are consumed, or in a shared package interface file, keeping them small (1–3 methods).
 
 ### 2.2 Go Translation Matrix
@@ -294,7 +294,8 @@ my-service/
 | **Feature Module / Slice** | `src/modules/[module]/` | Self-contained domain + UI |
 | **Entity `_Shared/`** | `src/modules/[module]/Slices/[entity]/_Shared/` | Entity-scoped Schemas (Zod), base DTOs |
 | **Cross-Channel UI** | `src/modules/[module]/Components/` | Shared UI forms (e.g. `ProductForm.tsx`) |
-| **Use Cases / Actions** | `Slices/[entity]/[Feature]/[feature].action.ts` | Next.js Server Actions (`"use server"`) |
+| **Delivery (Server Actions)** | `Slices/[entity]/[Feature]/[feature].action.ts` | Next.js Server Actions (`"use server"`) — transport & auth boundary |
+| **Use Cases (Handlers)** | `Slices/[entity]/[Feature]/[feature].handler.ts` | Application orchestration called by Server Actions / Route Handlers |
 | **Persistence Adapter** | `Repositories/[entity].repository.ts` | Drizzle, Prisma, or Kysely queries |
 
 #### Canonical Next.js Blueprint
@@ -336,11 +337,14 @@ src/
 │   │   │   │   │       └── product.dto.ts      # Base DTOs
 │   │   │   │   │
 │   │   │   │   ├── CreateProduct/              # Feature Subfolder (Style 1)
-│   │   │   │   │   └── create-product.action.ts# Server Action ("use server")
+│   │   │   │   │   ├── create-product.action.ts  # Server Action ("use server" delivery)
+│   │   │   │   │   └── create-product.handler.ts # Use-case handler (never skipped by action)
 │   │   │   │   ├── UpdateProduct/
-│   │   │   │   │   └── update-product.action.ts# Server Action ("use server")
+│   │   │   │   │   ├── update-product.action.ts
+│   │   │   │   │   └── update-product.handler.ts
 │   │   │   │   └── DeleteProduct/
-│   │   │   │       └── delete-product.action.ts
+│   │   │   │       ├── delete-product.action.ts
+│   │   │   │       └── delete-product.handler.ts
 │   │   │   │
 │   │   │   └── Category/
 │   │   │       └── ...
@@ -442,7 +446,7 @@ src/
 | **Use Case** | `application/services/` or `use_cases/` | Pure business execution; zero HTTP awareness |
 | **Persistence Adapter**| `infrastructure/db/repositories/` | SQLAlchemy / Tortoise async queries |
 | **Delivery / Endpoints**| `presentation/api/[channel]/` | `APIRouter()` grouped by channel |
-| **Composition Root** | `presentation/dependencies.py` | FastAPI `Depends()` providers |
+| **Composition Root** | `dependencies.py` & `main.py` (app root) | FastAPI `Depends()` providers wiring `infrastructure` to `application` (Ring 4) |
 
 ### 4.3 Canonical Python Blueprint
 
@@ -474,20 +478,21 @@ src/
     │   └── clients/                            # External HTTP / Stripe adapters
     │       └── payment_client.py
     │
-    └── presentation/                           # ── ADAPTERS (Inbound) ──
-        ├── api/
-        │   ├── v1/
-        │   │   ├── admin/                      # [Channel] Admin Backoffice Endpoints
-        │   │   │   └── orders.py               # APIRouter(prefix="/admin/orders")
-        │   │   ├── public/                     # [Channel] Public Customer Endpoints
-        │   │   │   └── orders.py               # APIRouter(prefix="/orders")
-        │   │   └── dependencies.py             # FastAPI Depends() providers (composition root)
-        │   └── error_handlers.py               # Maps domain exceptions to HTTP status codes
-        ├── consumers/                          # Inbound event listeners (FastStream / AIOKafka)
-        │   └── order_events.py
-        ├── jobs/                               # Background workers (Celery / ARQ / Cron)
-        │   └── cancel_stale_orders.py
-        └── main.py                             # FastAPI application entry point
+    ├── presentation/                           # ── ADAPTERS (Inbound — depends on Application only) ──
+    │   ├── api/
+    │   │   ├── v1/
+    │   │   │   ├── admin/                      # [Channel] Admin Backoffice Endpoints
+    │   │   │   │   └── orders.py               # APIRouter(prefix="/admin/orders")
+    │   │   │   └── public/                     # [Channel] Public Customer Endpoints
+    │   │   │       └── orders.py               # APIRouter(prefix="/orders")
+    │   │   └── error_handlers.py               # Maps domain exceptions to HTTP status codes
+    │   ├── consumers/                          # Inbound event listeners (FastStream / AIOKafka)
+    │   │   └── order_events.py
+    │   └── jobs/                               # Background workers (Celery / ARQ / Cron)
+    │       └── cancel_stale_orders.py
+    │
+    ├── dependencies.py                         # ── COMPOSITION ROOT (Ring 4) ── FastAPI Depends() wiring
+    └── main.py                                 # FastAPI application entry point
 ```
 
 ---
@@ -508,7 +513,7 @@ src/
 | **Port (Interface)** | `domain.port.OrderRepository` | Pure Java interface |
 | **Application Layer** | `:order-application` (or `.application`) | Use cases, Command/Query handlers |
 | **Persistence Adapter**| `:order-infrastructure` (or `.infrastructure.persistence`) | Spring Data JPA + Mapper |
-| **Delivery Channels** | `web.admin`, `web.public` | `@RestController` in channel packages |
+| **Delivery Channels** | `web.admin`, `web.storefront` | `@RestController` in channel packages (never `public`, a Java keyword) |
 | **Bootstrap / DI Root**| `:app-bootstrap` (or `Application.java`) | `@SpringBootApplication` wiring |
 
 ### 5.3 Canonical Java / Kotlin Blueprint
@@ -526,8 +531,8 @@ my-application/
 │
 ├── order-application/                          # Subproject: Use cases (depends on domain)
 │   └── src/main/java/com/app/order/application/
-│       ├── service/PlaceOrderService.java      # Application orchestrator
-│       └── dto/PlaceOrderCommand.java          # Input command DTO
+│       ├── service/FinalizeOrderService.java   # Application orchestrator
+│       └── dto/FinalizeOrderCommand.java       # Input command DTO
 │
 ├── order-infrastructure/                       # Subproject: Outbound adapters (depends on domain)
 │   └── src/main/java/com/app/order/infrastructure/
@@ -542,7 +547,7 @@ my-application/
 │   └── src/main/java/com/app/order/web/
 │       ├── admin/                              # [Channel] Admin Backoffice REST Controllers
 │       │   └── AdminOrderRestController.java
-│       └── public/                             # [Channel] Public Customer REST Controllers
+│       └── storefront/                         # [Channel] Public Customer REST Controllers ('public' is a Java keyword)
 │           └── OrderRestController.java
 │
 └── app-bootstrap/                              # Subproject: Wires Spring Context & entry point
@@ -559,7 +564,7 @@ my-application/
 - **Solution-Level Projects:** In .NET, architectural rings are enforced by dividing the solution (`.sln`) into separate `.csproj` projects:
   - `Domain.csproj`: Class library referencing nothing except core language abstractions.
   - `Application.csproj`: References `Domain.csproj`.
-  - `Infrastructure.csproj`: References `Domain.csproj` (and optionally `Application.csproj`).
+  - `Infrastructure.csproj`: References `Domain.csproj` only (never `Application.csproj`, preserving sibling ring isolation).
   - `WebApi.csproj`: References `Application.csproj` and `Infrastructure.csproj` (as composition root).
 - **Inward Dependency Verification:** The compiler strictly prevents `Domain.csproj` from importing Entity Framework Core or ASP.NET Core libraries.
 - **Channel Partitioning:** API controllers are cleanly partitioned into `Controllers/Admin/` and `Controllers/Public/` folders with matching route attributes.
@@ -583,17 +588,18 @@ MyApplication.sln
 │   ├── MyApplication.Domain/                   # Class library (Zero external NuGet dependencies)
 │   │   ├── Order.cs                            # Pure domain entity with invariants
 │   │   ├── ValueObjects/Money.cs               # Immutable Value Object
-│   │   ├── Interfaces/IOrderRepository.cs      # Domain Repository Port
+│   │   ├── Interfaces/
+│   │   │   ├── IOrderRepository.cs             # Domain Repository Port
+│   │   │   └── IDateTimeProvider.cs            # Outbound clock port (prevents Infrastructure -> Application coupling)
 │   │   └── Exceptions/DomainException.cs
 │   │
 │   ├── MyApplication.Application/              # Class library (references Domain)
-│   │   ├── Orders/
-│   │   │   ├── Services/OrderService.cs        # Use-case service
-│   │   │   ├── DTOs/OrderDto.cs                # Transfer DTOs
-│   │   │   └── Validators/OrderValidator.cs    # Validation logic
-│   │   └── Common/Interfaces/IDateTimeProvider.cs
+│   │   └── Orders/
+│   │       ├── Services/OrderService.cs        # Use-case service
+│   │       ├── DTOs/OrderDto.cs                # Transfer DTOs
+│   │       └── Validators/OrderValidator.cs    # Validation logic
 │   │
-│   ├── MyApplication.Infrastructure/           # Class library (references Domain & Application)
+│   ├── MyApplication.Infrastructure/           # Class library (references Domain only)
 │   │   ├── Persistence/
 │   │   │   ├── OrderDbContext.cs               # Entity Framework Core DbContext
 │   │   │   ├── Configurations/OrderConfig.cs   # Entity configuration (EF mappings)
