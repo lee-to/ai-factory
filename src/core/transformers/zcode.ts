@@ -21,6 +21,8 @@ const COMMAND_NAME_PATTERN = /^[a-z0-9][a-z0-9_:-]{0,63}$/;
 // ZCode drops a skill whose description is longer than this.
 const MAX_SKILL_DESCRIPTION_LENGTH = 1024;
 const DEFAULT_ARGUMENT_HINT = '[arguments]';
+// description, argument-hint and skills, in the order ZCode's own plugins write them.
+const STUB_FRONTMATTER_LINES = 3;
 
 // ZCode reads SKILL.md frontmatter with a flat parser: one `key: value` per line,
 // indented lines ignored, `>` and `|` block scalars folded. Mirror it so a command
@@ -61,8 +63,9 @@ function toSingleLine(text: string): string {
   return text.replace(/\s+/g, ' ').trim();
 }
 
-// Removes YAML quoting from a single-line scalar.
-function unquoteScalar(value: string): string {
+// Removes YAML quoting and escapes from a scalar that is only ever shown as text,
+// such as a description or an argument hint. It must not be used for a skill name.
+function unquoteDisplayScalar(value: string): string {
   if (value.length >= 2 && value.startsWith('"') && value.endsWith('"')) {
     try {
       const parsed: unknown = JSON.parse(value);
@@ -76,6 +79,44 @@ function unquoteScalar(value: string): string {
     return value.slice(1, -1).replaceAll("''", "'");
   }
   return value;
+}
+
+// ZCode's parseScalar: trims and strips one pair of outer quotes, leaving escapes as
+// written. A skill is bound by exactly this string, so a command must name it the same way.
+function readSkillName(value: string | undefined): string | undefined {
+  if (value === undefined) return undefined;
+  const trimmed = value.trim();
+  if (!trimmed) return undefined;
+  const quoted = trimmed.length >= 2
+    && ((trimmed.startsWith('"') && trimmed.endsWith('"')) || (trimmed.startsWith("'") && trimmed.endsWith("'")));
+  return quoted ? trimmed.slice(1, -1).trim() : trimmed;
+}
+
+// ZCode reads `skills` by stripping brackets and splitting on commas. A name that would
+// not come back unchanged, or that carries a line break into the command frontmatter,
+// cannot be bound from a command; the skill then stays available as a skill only.
+function bindsFromCommand(skillReference: string): boolean {
+  if (/[\r\n\u2028\u2029]/.test(skillReference)) return false;
+  const bound = skillReference.replace(/^\[/, '').replace(/\]$/, '').split(',').map(entry => entry.trim()).filter(Boolean);
+  return bound.length === 1 && bound[0] === skillReference;
+}
+
+// Replays ZCode's flat command parser on a generated stub and accepts only the three
+// intended keys with the intended binding. Nothing is written without passing this.
+function hasIntactFrontmatter(content: string, skillReference: string): boolean {
+  const lines = content.split('\n');
+  const end = lines.indexOf('---', 1);
+  if (lines[0] !== '---' || end !== STUB_FRONTMATTER_LINES + 1) return false;
+  const entries = lines.slice(1, end).map(line => {
+    const separator = line.indexOf(':');
+    return separator > 0 ? { key: line.slice(0, separator).trim(), value: line.slice(separator + 1).trim() } : null;
+  });
+  const [description, argumentHint, skills] = entries;
+  return description?.key === 'description'
+    && argumentHint?.key === 'argument-hint'
+    && skills?.key === 'skills'
+    && skills.value === skillReference
+    && bindsFromCommand(skills.value);
 }
 
 function isManagedCommand(content: string | null): boolean {
@@ -104,31 +145,35 @@ async function buildCommandStub(skillsDir: string, skillName: string): Promise<{
 
   const frontmatter = parseFrontmatter(skillMd);
   // Without frontmatter ZCode names a skill after its directory.
-  const skillReference = frontmatter === null ? skillName : unquoteScalar(frontmatter.name ?? '');
-  const description = frontmatter === null ? '' : toSingleLine(unquoteScalar(frontmatter.description ?? ''));
+  const skillReference = frontmatter === null ? skillName : readSkillName(frontmatter.name);
+  const description = frontmatter === null ? '' : toSingleLine(unquoteDisplayScalar(frontmatter.description ?? ''));
   // ZCode drops a skill whose frontmatter lacks a name or description, or whose
   // description is too long, so a command pointing at it could never load it.
-  if (!skillReference || (frontmatter !== null && (!description || description.length > MAX_SKILL_DESCRIPTION_LENGTH))) {
+  if (!skillReference || !bindsFromCommand(skillReference)) {
+    return null;
+  }
+  if (frontmatter !== null && (!description || description.length > MAX_SKILL_DESCRIPTION_LENGTH)) {
     return null;
   }
 
-  const argumentHint = toSingleLine(unquoteScalar(frontmatter?.['argument-hint'] ?? '')) || DEFAULT_ARGUMENT_HINT;
-  return {
-    fileName: `${skillName}.md`,
-    content: [
-      '---',
-      // A bare single line: ZCode's command parser reads flat `key: value` lines only.
-      `description: ${description || `Run the ${skillReference} skill`}`,
-      // Quoted like ZCode's own plugins; ZCode strips the outer quotes.
-      `argument-hint: "${argumentHint}"`,
-      `skills: ${skillReference}`,
-      '---',
-      COMMAND_MARKER,
-      '',
-      `Execute the "${skillReference}" skill (loaded via the skills frontmatter above) with these arguments: $ARGUMENTS`,
-      '',
-    ].join('\n'),
-  };
+  const argumentHint = toSingleLine(unquoteDisplayScalar(frontmatter?.['argument-hint'] ?? '')) || DEFAULT_ARGUMENT_HINT;
+  const content = [
+    '---',
+    // A bare single line: ZCode's command parser reads flat `key: value` lines only.
+    `description: ${description || `Run the ${skillReference} skill`}`,
+    // Quoted like ZCode's own plugins; ZCode strips the outer quotes.
+    `argument-hint: "${argumentHint}"`,
+    `skills: ${skillReference}`,
+    '---',
+    COMMAND_MARKER,
+    '',
+    `Execute the "${skillReference}" skill (loaded via the skills frontmatter above) with these arguments: $ARGUMENTS`,
+    '',
+  ].join('\n');
+  if (!hasIntactFrontmatter(content, skillReference)) {
+    return null;
+  }
+  return { fileName: `${skillName}.md`, content };
 }
 
 // Creates the stub, refreshes it when AI Factory owns the file, and otherwise
@@ -174,6 +219,11 @@ async function removeManagedCommands(projectDir: string, skillNames: string[]): 
 
 export class ZCodeTransformer extends DefaultTransformer {
   async postInstall(projectDir: string): Promise<void> {
+    await this.reconcile(projectDir);
+  }
+
+  // A pure function of the skills currently on disk, so callers may run it at any point.
+  async reconcile(projectDir: string): Promise<void> {
     const skillsDir = path.join(projectDir, CONFIG_DIR, 'skills');
     if (!(await fileExists(skillsDir))) {
       return;

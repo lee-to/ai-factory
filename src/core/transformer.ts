@@ -18,6 +18,10 @@ export interface AgentTransformer {
   postInstall?(projectDir: string): Promise<void>;
   // Runs after managed skill directories are removed, even when nothing is installed afterwards.
   postRemove?(projectDir: string, removedSkills: string[]): Promise<void>;
+  // Rebuilds what a runtime derives from the installed skill set, such as ZCode command
+  // stubs. Unlike postInstall it assumes no install just happened, so extension
+  // composition can run it after success and after a rollback alike.
+  reconcile?(projectDir: string): Promise<void>;
   getWelcomeMessage(): string[];
   getInvocationHint?(): string;
   cleanup?(projectDir: string, skillsDir: string): Promise<void>;
