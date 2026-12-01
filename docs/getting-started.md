@@ -58,7 +58,7 @@ When Claude Code is selected, AI Factory installs bundled Claude agent files int
 
 When Antigravity is selected, AI Factory installs bundled Antigravity agent files into `.agents/agents/`, triggered rules into `.agents/rules/`, and configures MCP in `.agents/mcp_config.json`.
 
-When ZCode is selected, AI Factory also generates an `/aif-*` command stub in `.zcode/commands/` for each installed skill, including skills that extensions add or substitute for bundled ones. Stubs carry an AI Factory marker and are refreshed or removed together with their skill. A command file you wrote yourself is never overwritten: AI Factory reports the conflict and leaves the file alone.
+When ZCode is selected, AI Factory also generates an `/aif-*` command stub in `.zcode/commands/` for each installed skill, including skills that extensions add or substitute for bundled ones. Stubs carry an AI Factory marker and are refreshed or removed together with their skill. A command file you wrote yourself is never overwritten: AI Factory reports the conflict and leaves the file alone. Symbolic links are never written through or removed either, including a linked `.zcode/commands` directory.
 
 Extensions can additionally provide agent files for Codex or extension-defined runtimes through the same generic agent-files mechanism, but the bundled Claude/Codex/Antigravity package inventory is documented separately in [Subagents](subagents.md).
 

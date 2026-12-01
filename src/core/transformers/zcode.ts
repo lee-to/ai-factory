@@ -1,7 +1,9 @@
 import path from 'path';
+import type { Stats } from 'fs';
 import fs from 'fs-extra';
 import chalk from 'chalk';
 import { DefaultTransformer } from './default.js';
+import { physicalProjectPath } from '../skill-targets.js';
 import {
   listDirectories,
   readTextFile,
@@ -127,14 +129,48 @@ function skillNameFromCommandFile(filePath: string): string {
   return path.basename(filePath).replace(/\.md$/i, '');
 }
 
-// Only top-level files: AI Factory never writes namespaced command directories.
+// Top-level entries only: AI Factory never writes namespaced command directories. Symbolic
+// links are listed as well, so the callers that own commands report them instead of following them.
 async function listCommandFiles(commandsDir: string): Promise<string[]> {
   if (!(await fileExists(commandsDir))) return [];
   const entries = await fs.readdir(commandsDir, { withFileTypes: true });
   return entries
-    .filter(entry => entry.isFile() && entry.name.toLowerCase().endsWith('.md'))
+    .filter(entry => (entry.isFile() || entry.isSymbolicLink()) && entry.name.toLowerCase().endsWith('.md'))
     .map(entry => path.join(commandsDir, entry.name))
     .sort();
+}
+
+async function lstatOrNull(target: string): Promise<Stats | null> {
+  try {
+    return await fs.lstat(target);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null;
+    throw error;
+  }
+}
+
+// The marker says who wrote a file's contents; it says nothing about where a path leads.
+// AI Factory therefore touches commands only below a `.zcode/commands` that is reached without
+// crossing a link and lies inside the project. Returns null after reporting why otherwise.
+async function resolveCommandsDir(projectDir: string): Promise<string | null> {
+  const configDir = path.join(projectDir, CONFIG_DIR);
+  const commandsDir = path.join(configDir, 'commands');
+  const preserved = (linked: string, why: string): null => {
+    console.log(chalk.yellow(`  [zcode] Preserved linked path: ${linked} (${why}, commands were not touched)`));
+    return null;
+  };
+
+  for (const directory of [configDir, commandsDir]) {
+    const stat = await lstatOrNull(directory);
+    if (stat?.isSymbolicLink()) return preserved(path.relative(projectDir, directory), 'symbolic link');
+    if (stat && !stat.isDirectory()) return preserved(path.relative(projectDir, directory), 'not a directory');
+  }
+  try {
+    await physicalProjectPath(projectDir, `${CONFIG_DIR}/commands`);
+  } catch {
+    return preserved(`${CONFIG_DIR}/commands`, 'outside the project');
+  }
+  return commandsDir;
 }
 
 // Returns null when ZCode cannot expose the skill as a command.
@@ -176,28 +212,38 @@ async function buildCommandStub(skillsDir: string, skillName: string): Promise<{
   return { fileName: `${skillName}.md`, content };
 }
 
-// Creates the stub, refreshes it when AI Factory owns the file, and otherwise
-// preserves the user's command and reports the conflict.
-async function writeManagedCommand(projectDir: string, filePath: string, content: string): Promise<void> {
-  const existing = await readTextFile(filePath);
-  if (existing === content) return;
-
+// Creates the stub, refreshes it when AI Factory owns the file, and otherwise preserves
+// what is there and reports why.
+async function writeManagedCommand(projectDir: string, commandsDir: string, fileName: string, content: string): Promise<void> {
+  const filePath = path.join(commandsDir, fileName);
   const displayPath = path.relative(projectDir, filePath);
-  if (existing === null) {
-    if (!(await fileExists(filePath))) {
-      await writeTextFile(filePath, content);
-      return;
-    }
-    // Present but unreadable as a file, for example a directory of the same name.
-    console.log(chalk.yellow(`  [zcode] Preserved existing path: ${displayPath}`));
-    return;
-  }
+  const preserved = (kind: string, reason: string) => console.log(chalk.yellow(`  [zcode] Preserved ${kind}: ${displayPath} (${reason})`));
 
-  if (!isManagedCommand(existing)) {
-    console.log(chalk.yellow(`  [zcode] Preserved user command: ${displayPath} (delete it to let AI Factory generate this command)`));
-    return;
+  // Judged before anything is read, so a marker behind a link never counts as ownership.
+  const stat = await lstatOrNull(filePath);
+  if (stat?.isSymbolicLink()) return preserved('linked path', 'symbolic link, not written through');
+  if (stat && !stat.isFile()) return preserved('existing path', 'not a regular file');
+  if (stat && stat.nlink > 1) return preserved('linked path', 'hard-linked from another path');
+
+  const existing = stat ? await readTextFile(filePath) : null;
+  if (existing === content) return;
+  if (existing !== null && !isManagedCommand(existing)) {
+    return preserved('user command', 'delete it to let AI Factory generate this command');
   }
   await writeTextFile(filePath, content);
+}
+
+// Removes a command only when AI Factory wrote it and the file is its own.
+async function removeManagedCommand(projectDir: string, filePath: string): Promise<void> {
+  const stat = await lstatOrNull(filePath);
+  if (stat?.isSymbolicLink()) {
+    console.log(chalk.yellow(`  [zcode] Preserved linked path: ${path.relative(projectDir, filePath)} (symbolic link, not removed)`));
+    return;
+  }
+  if (!stat?.isFile()) return;
+  if (isManagedCommand(await readTextFile(filePath))) {
+    await removeFile(filePath);
+  }
 }
 
 // Removes the directory only when nothing is left in it. User subdirectories,
@@ -207,12 +253,10 @@ async function removeEmptyCommandsDir(commandsDir: string): Promise<void> {
 }
 
 async function removeManagedCommands(projectDir: string, skillNames: string[]): Promise<void> {
-  const commandsDir = path.join(projectDir, CONFIG_DIR, 'commands');
+  const commandsDir = await resolveCommandsDir(projectDir);
+  if (commandsDir === null) return;
   for (const skillName of skillNames) {
-    const filePath = path.join(commandsDir, `${skillName}.md`);
-    if (isManagedCommand(await readTextFile(filePath))) {
-      await removeFile(filePath);
-    }
+    await removeManagedCommand(projectDir, path.join(commandsDir, `${skillName}.md`));
   }
   await removeEmptyCommandsDir(commandsDir);
 }
@@ -228,23 +272,25 @@ export class ZCodeTransformer extends DefaultTransformer {
     if (!(await fileExists(skillsDir))) {
       return;
     }
+    const commandsDir = await resolveCommandsDir(projectDir);
+    if (commandsDir === null) {
+      return;
+    }
 
-    const commandsDir = path.join(projectDir, CONFIG_DIR, 'commands');
     const installedSkills = await listDirectories(skillsDir);
     const exposedSkills = new Set<string>();
     for (const skillName of installedSkills) {
       const stub = await buildCommandStub(skillsDir, skillName);
       if (stub) {
-        await writeManagedCommand(projectDir, path.join(commandsDir, stub.fileName), stub.content);
+        await writeManagedCommand(projectDir, commandsDir, stub.fileName, stub.content);
         exposedSkills.add(skillName);
       }
     }
 
     // Prune managed stubs whose skill no longer exists or can no longer be loaded.
     for (const filePath of await listCommandFiles(commandsDir)) {
-      if (exposedSkills.has(skillNameFromCommandFile(filePath))) continue;
-      if (isManagedCommand(await readTextFile(filePath))) {
-        await removeFile(filePath);
+      if (!exposedSkills.has(skillNameFromCommandFile(filePath))) {
+        await removeManagedCommand(projectDir, filePath);
       }
     }
   }
@@ -255,11 +301,12 @@ export class ZCodeTransformer extends DefaultTransformer {
   }
 
   async cleanup(projectDir: string): Promise<void> {
-    const commandsDir = path.join(projectDir, CONFIG_DIR, 'commands');
+    const commandsDir = await resolveCommandsDir(projectDir);
+    if (commandsDir === null) {
+      return;
+    }
     for (const filePath of await listCommandFiles(commandsDir)) {
-      if (isManagedCommand(await readTextFile(filePath))) {
-        await removeFile(filePath);
-      }
+      await removeManagedCommand(projectDir, filePath);
     }
     await removeEmptyCommandsDir(commandsDir);
   }

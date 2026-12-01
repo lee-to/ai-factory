@@ -51,8 +51,12 @@ const exists = file => fs.existsSync(file);
 const listCommands = project => (exists(commandsDir(project)) ? fs.readdirSync(commandsDir(project)).sort() : []);
 const flatten = text => text.replace(/\\"/g, '"').replace(/\s+/g, ' ').trim();
 
+function runCliRaw(project, args) {
+  return spawnSync(process.execPath, [CLI_PATH, ...args], { cwd: project, encoding: 'utf8', timeout: 60000 });
+}
+
 function runCli(project, args, expectFailure = false) {
-  const result = spawnSync(process.execPath, [CLI_PATH, ...args], { cwd: project, encoding: 'utf8', timeout: 60000 });
+  const result = runCliRaw(project, args);
   if (expectFailure) assert.notEqual(result.status, 0, `${args.join(' ')} unexpectedly succeeded:\n${result.stdout}`);
   else assert.equal(result.status, 0, `${args.join(' ')} failed: ${result.error?.message ?? result.stderr}`);
   return result.stdout;
@@ -201,6 +205,28 @@ function withBrokenMcpServer(source) {
 }
 
 const snapshotCommands = project => Object.fromEntries(listCommands(project).map(name => [name, read(path.join(commandsDir(project), name))]));
+
+// A location outside the project, standing in for anything shared or user-owned that must stay untouched.
+function withOutside(run) {
+  const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'aif-zcode-outside-'));
+  return run(outside).finally(() => fs.rmSync(outside, { recursive: true, force: true, maxRetries: 3 }));
+}
+
+const OLDER_STUB = `---\ndescription: older stub shared with another project\nskills: aif\n---\n${MARKER}\n\nolder body\n`;
+const snapshotTree = directory => Object.fromEntries(fs.readdirSync(directory).sort().map(name => [name, read(path.join(directory, name))]));
+const directoryLinkType = process.platform === 'win32' ? 'junction' : 'dir';
+
+// Returns false where the platform does not let the test create the link.
+function linkOrSkip(target, linkPath, type) {
+  try {
+    fs.symlinkSync(target, linkPath, type);
+    return true;
+  } catch (error) {
+    if (!['EPERM', 'EACCES', 'ENOSYS', 'UNKNOWN'].includes(error.code)) throw error;
+    console.log(`  CAPABILITY links unavailable (${error.code})`);
+    return false;
+  }
+}
 
 // --- Tests ---------------------------------------------------------------------------------
 
@@ -470,6 +496,79 @@ test('reconcile is ZCode-only: an extension install leaves other runtimes untouc
   runCli(project, ['extension', 'add', writeDemoExtension(project)]);
   assert.equal(exists(guardrails), false, 'extension install rewrote Antigravity rules through postInstall');
   assert.equal(getTransformer('antigravity').reconcile, undefined);
+}));
+
+test('links: a linked command file is neither rewritten nor removed', () => withProject(project => withOutside(async outside => {
+  fs.writeFileSync(path.join(outside, 'aif.md'), OLDER_STUB);
+  fs.writeFileSync(path.join(outside, 'aif-gone.md'), OLDER_STUB.replace('skills: aif\n', 'skills: aif-gone\n'));
+  fs.mkdirSync(commandsDir(project), { recursive: true });
+  if (!linkOrSkip(path.join(outside, 'aif.md'), stubPath(project, 'aif'), 'file')) return SKIP;
+  linkOrSkip(path.join(outside, 'aif-gone.md'), stubPath(project, 'aif-gone'), 'file');
+
+  const output = init(project, 'aif');
+  assert.equal(read(path.join(outside, 'aif.md')), OLDER_STUB, 'init wrote through the link');
+  assert.ok(fs.lstatSync(stubPath(project, 'aif')).isSymbolicLink(), 'init replaced the link');
+  assert.match(output, /Preserved linked path: .*aif\.md \(symbolic link, not written through\)/);
+  assert.ok(exists(stubPath(project, 'aif-skill-generator')), 'unlinked skills must still get their commands');
+  assert.ok(fs.lstatSync(stubPath(project, 'aif-gone')).isSymbolicLink(), 'pruning removed the link');
+  assert.match(output, /Preserved linked path: .*aif-gone\.md \(symbolic link, not removed\)/);
+
+  // Removing the agent cleans up behind neither link.
+  const cleanupOutput = init(project, 'aif', '', 'claude');
+  assert.equal(read(path.join(outside, 'aif.md')), OLDER_STUB, 'cleanup wrote through the link');
+  assert.ok(fs.lstatSync(stubPath(project, 'aif')).isSymbolicLink(), 'cleanup removed the link');
+  assert.match(cleanupOutput, /Preserved linked path: .*aif\.md/);
+})));
+
+test('links: a commands directory linked outside the project is left alone, on install and on cleanup', () => withProject(project => withOutside(async outside => {
+  fs.writeFileSync(path.join(outside, 'deploy.md'), '---\ndescription: Deploy\n---\nship it\n');
+  fs.writeFileSync(path.join(outside, 'aif.md'), OLDER_STUB);
+  const before = snapshotTree(outside);
+  fs.mkdirSync(path.join(project, '.zcode'), { recursive: true });
+  if (!linkOrSkip(outside, commandsDir(project), directoryLinkType)) return SKIP;
+
+  const output = init(project, 'aif');
+  assert.deepEqual(snapshotTree(outside), before, 'init wrote into the linked directory');
+  assert.match(output, /Preserved linked path: .*\.zcode[\\/]commands \(symbolic link, commands were not touched\)/);
+  const cleanupOutput = init(project, 'aif', '', 'claude');
+  assert.deepEqual(snapshotTree(outside), before, 'cleanup removed files from the linked directory');
+  assert.ok(fs.lstatSync(commandsDir(project)).isSymbolicLink(), 'the linked directory itself was removed');
+  assert.match(cleanupOutput, /Preserved linked path: .*commands/);
+})));
+
+test('links: a commands directory linked inside the project is not written through either', () => withProject(async project => {
+  const elsewhere = path.join(project, 'elsewhere');
+  fs.mkdirSync(elsewhere);
+  fs.mkdirSync(path.join(project, '.zcode'), { recursive: true });
+  if (!linkOrSkip(elsewhere, commandsDir(project), directoryLinkType)) return SKIP;
+  const output = init(project, 'aif');
+  assert.deepEqual(fs.readdirSync(elsewhere), [], 'init wrote through the linked directory');
+  assert.match(output, /Preserved linked path: .*commands \(symbolic link/);
+}));
+
+test('links: a .zcode directory linked outside the project is rejected before anything is written', () => withProject(project => withOutside(async outside => {
+  if (!linkOrSkip(outside, path.join(project, '.zcode'), directoryLinkType)) return SKIP;
+  const result = runCliRaw(project, ['init', '--agents', 'zcode', '--skills', 'aif']);
+  assert.notEqual(result.status, 0, 'init accepted a .zcode directory that leads outside the project');
+  assert.match(result.stderr, /Unsafe path outside project/);
+  assert.deepEqual(fs.readdirSync(outside), [], 'init wrote behind the linked .zcode');
+})));
+
+test('links: a hard-linked command file is not rewritten', () => withProject(async project => {
+  fs.mkdirSync(commandsDir(project), { recursive: true });
+  const twin = path.join(project, 'elsewhere', 'aif.md');
+  fs.mkdirSync(path.dirname(twin));
+  fs.writeFileSync(twin, OLDER_STUB);
+  try {
+    fs.linkSync(twin, stubPath(project, 'aif'));
+  } catch (error) {
+    if (!['EPERM', 'EACCES', 'ENOSYS', 'ENOTSUP'].includes(error.code)) throw error;
+    console.log(`  CAPABILITY hard links unavailable (${error.code})`);
+    return SKIP;
+  }
+  const output = init(project, 'aif');
+  assert.equal(read(twin), OLDER_STUB, 'init wrote through the hard link');
+  assert.match(output, /Preserved linked path: .*aif\.md \(hard-linked from another path\)/);
 }));
 
 test('mcp: servers use the strict stdio shape and inherit credentials from the environment', () => withProject(async project => {
