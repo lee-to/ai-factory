@@ -228,6 +228,33 @@ function linkOrSkip(target, linkPath, type) {
   }
 }
 
+// Returns false where the platform does not let the test create the hard link.
+function hardLinkOrSkip(target, linkPath) {
+  try {
+    fs.linkSync(target, linkPath);
+    return true;
+  } catch (error) {
+    if (!['EPERM', 'EACCES', 'ENOSYS', 'ENOTSUP'].includes(error.code)) throw error;
+    console.log(`  CAPABILITY hard links unavailable (${error.code})`);
+    return false;
+  }
+}
+
+// Leaves a file writable but not readable: an overwrite goes through, while the marker that
+// would prove ownership cannot be seen. Returns false where the mode does not take effect,
+// such as on Windows or when the tests run as root.
+function makeUnreadable(file) {
+  fs.chmodSync(file, 0o200);
+  try {
+    fs.readFileSync(file);
+  } catch {
+    return true;
+  }
+  fs.chmodSync(file, 0o600);
+  console.log('  CAPABILITY file modes unavailable (the file is still readable)');
+  return false;
+}
+
 // --- Tests ---------------------------------------------------------------------------------
 
 test('registry: zcode runtime, transformer identity and onboarding', async () => {
@@ -559,16 +586,52 @@ test('links: a hard-linked command file is not rewritten', () => withProject(asy
   const twin = path.join(project, 'elsewhere', 'aif.md');
   fs.mkdirSync(path.dirname(twin));
   fs.writeFileSync(twin, OLDER_STUB);
-  try {
-    fs.linkSync(twin, stubPath(project, 'aif'));
-  } catch (error) {
-    if (!['EPERM', 'EACCES', 'ENOSYS', 'ENOTSUP'].includes(error.code)) throw error;
-    console.log(`  CAPABILITY hard links unavailable (${error.code})`);
-    return SKIP;
-  }
+  if (!hardLinkOrSkip(twin, stubPath(project, 'aif'))) return SKIP;
   const output = init(project, 'aif');
   assert.equal(read(twin), OLDER_STUB, 'init wrote through the hard link');
   assert.match(output, /Preserved linked path: .*aif\.md \(hard-linked from another path\)/);
+}));
+
+test('links: a hard-linked command file is not removed either', () => withProject(async project => {
+  init(project, 'aif,aif-plan');
+  // One copy of an older stub, kept elsewhere and linked to this project's command name.
+  const twin = path.join(project, 'elsewhere', 'aif.md');
+  fs.mkdirSync(path.dirname(twin));
+  fs.writeFileSync(twin, OLDER_STUB);
+  fs.rmSync(stubPath(project, 'aif'));
+  if (!hardLinkOrSkip(twin, stubPath(project, 'aif'))) return SKIP;
+
+  const pruned = init(project, 'aif-plan');
+  assert.ok(fs.lstatSync(stubPath(project, 'aif')).isFile(), 'pruning removed the hard-linked command');
+  assert.equal(fs.statSync(twin).nlink, 2, 'pruning unlinked the hard-linked command');
+  assert.match(pruned, /Preserved linked path: .*aif\.md \(hard-linked from another path, not removed\)/);
+
+  const cleaned = init(project, 'aif', '', 'claude');
+  assert.ok(fs.lstatSync(stubPath(project, 'aif')).isFile(), 'agent removal removed the hard-linked command');
+  assert.equal(read(twin), OLDER_STUB);
+  assert.match(cleaned, /Preserved linked path: .*aif\.md \(hard-linked from another path, not removed\)/);
+}));
+
+test('preserved: a command file that cannot be read is neither rewritten nor removed', () => withProject(async project => {
+  init(project, 'aif,aif-plan');
+  const userCommand = '---\ndescription: My own /aif command\n---\nDo exactly this.\n';
+  const stale = `---\ndescription: stale\nskills: aif-plan\n---\n${MARKER}\n\nstale body\n`;
+  fs.writeFileSync(stubPath(project, 'aif'), userCommand);
+  fs.writeFileSync(stubPath(project, 'aif-plan'), stale);
+  for (const skill of ['aif', 'aif-plan']) {
+    if (!makeUnreadable(stubPath(project, skill))) return SKIP;
+  }
+
+  const refreshed = init(project, 'aif,aif-plan');
+  for (const skill of ['aif', 'aif-plan']) {
+    assert.match(refreshed, new RegExp(`Preserved existing path: .*${skill}\\.md \\(read failed: EACCES, not written\\)`));
+  }
+  const cleaned = init(project, 'aif', '', 'claude');
+  assert.match(cleaned, /Preserved existing path: .*aif-plan\.md \(read failed: EACCES, not removed\)/);
+
+  for (const skill of ['aif', 'aif-plan']) fs.chmodSync(stubPath(project, skill), 0o600);
+  assert.equal(read(stubPath(project, 'aif')), userCommand, 'init overwrote a user command it could not read');
+  assert.equal(read(stubPath(project, 'aif-plan')), stale, 'init refreshed a managed command it could not read');
 }));
 
 test('mcp: servers use the strict stdio shape and inherit credentials from the environment', () => withProject(async project => {

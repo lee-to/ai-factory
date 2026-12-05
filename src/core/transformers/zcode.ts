@@ -149,6 +149,15 @@ async function lstatOrNull(target: string): Promise<Stats | null> {
   }
 }
 
+// readTextFile hides why a read failed; for a file that lstat just found, the reason is reported.
+async function readCommandFile(filePath: string): Promise<{ content: string | null; error?: string }> {
+  try {
+    return { content: await fs.readFile(filePath, 'utf8') };
+  } catch (error) {
+    return { content: null, error: (error as NodeJS.ErrnoException).code ?? 'unknown error' };
+  }
+}
+
 // The marker says who wrote a file's contents; it says nothing about where a path leads.
 // AI Factory therefore touches commands only below a `.zcode/commands` that is reached without
 // crossing a link and lies inside the project. Returns null after reporting why otherwise.
@@ -225,23 +234,31 @@ async function writeManagedCommand(projectDir: string, commandsDir: string, file
   if (stat && !stat.isFile()) return preserved('existing path', 'not a regular file');
   if (stat && stat.nlink > 1) return preserved('linked path', 'hard-linked from another path');
 
-  const existing = stat ? await readTextFile(filePath) : null;
-  if (existing === content) return;
-  if (existing !== null && !isManagedCommand(existing)) {
+  // An existing file is written only after its contents showed the marker. One that cannot
+  // be read stays as it is, whatever lstat found.
+  const existing = stat ? await readCommandFile(filePath) : { content: null };
+  if (existing.error) return preserved('existing path', `read failed: ${existing.error}, not written`);
+  if (existing.content === content) return;
+  if (existing.content !== null && !isManagedCommand(existing.content)) {
     return preserved('user command', 'delete it to let AI Factory generate this command');
   }
   await writeTextFile(filePath, content);
 }
 
-// Removes a command only when AI Factory wrote it and the file is its own.
+// Removes a command only when AI Factory wrote it, the file is its own and the marker was read.
 async function removeManagedCommand(projectDir: string, filePath: string): Promise<void> {
+  const preserved = (kind: string, reason: string) => console.log(chalk.yellow(`  [zcode] Preserved ${kind}: ${path.relative(projectDir, filePath)} (${reason})`));
   const stat = await lstatOrNull(filePath);
-  if (stat?.isSymbolicLink()) {
-    console.log(chalk.yellow(`  [zcode] Preserved linked path: ${path.relative(projectDir, filePath)} (symbolic link, not removed)`));
+  if (stat?.isSymbolicLink()) return preserved('linked path', 'symbolic link, not removed');
+  if (!stat?.isFile()) return;
+  // A name the user gave to a file that also lives elsewhere is theirs to remove.
+  if (stat.nlink > 1) return preserved('linked path', 'hard-linked from another path, not removed');
+  const { content, error } = await readCommandFile(filePath);
+  if (content === null) {
+    if (error) preserved('existing path', `read failed: ${error}, not removed`);
     return;
   }
-  if (!stat?.isFile()) return;
-  if (isManagedCommand(await readTextFile(filePath))) {
+  if (isManagedCommand(content)) {
     await removeFile(filePath);
   }
 }
