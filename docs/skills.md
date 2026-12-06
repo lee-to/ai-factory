@@ -402,7 +402,7 @@ Executes the plan:
   - `Docs: yes` → mandatory documentation checkpoint (update docs / create feature page / skip)
   - `Docs: no` or unset → `WARN [docs]` only (no mandatory checkpoint)
   - Docs updates are always routed through `/aif-docs`
-- Offers to delete the resolved fast plan path when done
+- Offers to delete the resolved fast plan path after `/aif-commit`; a tracked plan is removed in a follow-up `chore: remove completed fast plan` commit that follows the same push decision. A plan still needed by the completion's `/aif-commit @<plan artifact>` handoff is retained, never deleted beforehand
 
 ### `/aif-verify [--strict] [@<plan path>]`
 Verifies completed implementation against the plan:
