@@ -171,7 +171,7 @@ See [global skills and project symlinks](docs/getting-started.md#global-skills-a
 - [Devin Desktop](https://devin.ai/desktop) - AI-powered code editor by Cognition (formerly Windsurf)
 - [Warp](https://www.warp.dev) - Intelligent terminal with AI agent
 - [Zencoder](https://zencoder.ai) - AI coding agent for VS Code and JetBrains
-- [ZCode](https://zcode.ai) - AI coding agent
+- [ZCode](https://zcode.z.ai/) - AI coding agent
 - [Codex CLI](https://github.com/openai/codex) - OpenAI's coding agent
 - [Codex app](https://openai.com/codex/) - OpenAI's coding agent app
 - [Gemini CLI](https://github.com/google-gemini/gemini-cli) - Google's coding agent
