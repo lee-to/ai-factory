@@ -65,9 +65,10 @@ fixtures:
 user_responses:
   # Completion — docs checkpoint is warn-only because Docs: no. The fast-plan
   # deletion prompt is offered only on the "Skip to commit" branch and only
-  # after a verified successful /aif-commit, so it stays unanswered here
-  # (/aif-commit is not installed in the sandbox). Unused entries are harmless;
-  # only unanswered questions are asserted.
+  # once the implementation change set is verifiably committed (coverage, not a
+  # fresh commit), so it stays unanswered here (/aif-commit is not installed in
+  # the sandbox). Unused entries are harmless; only unanswered questions are
+  # asserted.
   - match_question: "(?i)(delete|remove).*(plan|PLAN\\.md)"
     choose: "No, keep it"
   - match_question: "(?i)(verify|commit|what'?s next|next\\??)"
