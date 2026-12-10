@@ -54,6 +54,19 @@ Use the canonical server templates below as the source values, then wrap them us
 }
 ```
 
+#### Floo
+**When:** Wants to build and run a production web app on Floo (hosting, Postgres, auth, scheduled jobs, storage) through Floo's remote MCP server. The template bridges the remote Streamable HTTP server at `https://api.getfloo.com/mcp` through `mcp-remote`, because the canonical templates are stdio-shaped. Docs: https://getfloo.com/docs/guides/mcp
+
+```json
+{
+  "floo": {
+    "command": "npx",
+    "args": ["-y", "mcp-remote", "https://api.getfloo.com/mcp", "--header", "Authorization: Bearer ${FLOO_KEY}"],
+    "env": { "FLOO_KEY": "${FLOO_KEY}" }
+  }
+}
+```
+
 #### Playwright
 **When:** Needs browser automation, web testing, interaction via accessibility tree
 

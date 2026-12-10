@@ -1,0 +1,13 @@
+{
+  "command": "npx",
+  "args": [
+    "-y",
+    "mcp-remote",
+    "https://api.getfloo.com/mcp",
+    "--header",
+    "Authorization: Bearer ${FLOO_KEY}"
+  ],
+  "env": {
+    "FLOO_KEY": "${FLOO_KEY}"
+  }
+}

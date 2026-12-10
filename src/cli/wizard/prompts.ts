@@ -11,6 +11,7 @@ export interface AgentWizardSelection {
   mcpPostgres: boolean;
   mcpChromeDevtools: boolean;
   mcpPlaywright: boolean;
+  mcpFloo: boolean;
 }
 
 export interface WizardAnswers {
@@ -71,6 +72,7 @@ export async function runWizard(defaultAgentIds: string[] = [], useSymlinks = fa
       mcpPostgres: false,
       mcpChromeDevtools: false,
       mcpPlaywright: false,
+      mcpFloo: false,
     };
 
     if (agentConfig.supportsMcp) {
@@ -107,6 +109,12 @@ export async function runWizard(defaultAgentIds: string[] = [], useSymlinks = fa
             type: 'confirm',
             name: 'mcpChromeDevtools',
             message: `[${agentConfig.displayName}] Chrome Devtools MCP (inspect, debug, performance insights, analyze network requests)?`,
+            default: false,
+          },
+          {
+            type: 'confirm',
+            name: 'mcpFloo',
+            message: `[${agentConfig.displayName}] Floo MCP (build and run production web apps: hosting, Postgres, auth, scheduled jobs, storage)?`,
             default: false,
           },
           {

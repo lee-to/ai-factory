@@ -13,6 +13,7 @@ export interface McpConfig {
   postgres: boolean;
   chromeDevtools: boolean;
   playwright: boolean;
+  floo: boolean;
 }
 
 export interface ManagedArtifactState {
@@ -135,6 +136,7 @@ function normalizeMcp(mcp?: Partial<McpConfig>): McpConfig {
     postgres: mcp?.postgres ?? false,
     chromeDevtools: mcp?.chromeDevtools ?? false,
     playwright: mcp?.playwright ?? false,
+    floo: mcp?.floo ?? false,
   };
 }
 

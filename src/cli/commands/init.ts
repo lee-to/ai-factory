@@ -50,6 +50,7 @@ const VALID_MCP_KEYS: Record<string, string> = {
   filesystem: 'mcpFilesystem',
   'chrome-devtools': 'mcpChromeDevtools',
   playwright: 'mcpPlaywright',
+  floo: 'mcpFloo',
 };
 
 function buildAnswersFromFlags(options: InitOptions, availableSkills: string[]): WizardAnswers {
@@ -99,6 +100,7 @@ function buildAnswersFromFlags(options: InitOptions, availableSkills: string[]):
     mcpPostgres: mcpSet.has('postgres'),
     mcpChromeDevtools: mcpSet.has('chrome-devtools'),
     mcpPlaywright: mcpSet.has('playwright'),
+    mcpFloo: mcpSet.has('floo'),
   }));
 
   return { selectedSkills, agents };
@@ -269,7 +271,7 @@ async function initLocked(options: InitOptions): Promise<void> {
     const removedAgents = (existingConfig?.agents ?? []).filter(agent => !selectedAgentIds.has(agent.id));
     const existingExtensions = existingConfig?.extensions ?? [];
     const survivingAgents: AgentInstallation[] = answers.agents.map(selection => ({
-      ...(existingConfig?.agents.find(agent => agent.id === selection.id) ?? { mcp: { github: false, filesystem: false, postgres: false, chromeDevtools: false, playwright: false } }),
+      ...(existingConfig?.agents.find(agent => agent.id === selection.id) ?? { mcp: { github: false, filesystem: false, postgres: false, chromeDevtools: false, playwright: false, floo: false } }),
       id: selection.id,
       skillsDir: groups.find(group => group.targets.some(target => target.id === selection.id))!.skillsDir,
       installedSkills: answers.selectedSkills,
@@ -353,6 +355,7 @@ async function initLocked(options: InitOptions): Promise<void> {
         postgres: agentSelection.mcpPostgres,
         chromeDevtools: agentSelection.mcpChromeDevtools,
         playwright: agentSelection.mcpPlaywright,
+        floo: agentSelection.mcpFloo,
       }, agentSelection.id);
 
       if (configuredMcp.length > 0) {
@@ -378,6 +381,7 @@ async function initLocked(options: InitOptions): Promise<void> {
           postgres: agentSelection.mcpPostgres,
           chromeDevtools: agentSelection.mcpChromeDevtools,
           playwright: agentSelection.mcpPlaywright,
+          floo: agentSelection.mcpFloo,
         },
       });
     }

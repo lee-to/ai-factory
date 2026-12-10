@@ -64,6 +64,7 @@ export interface McpOptions {
   postgres: boolean;
   chromeDevtools: boolean;
   playwright: boolean;
+  floo: boolean;
 }
 
 type McpSettingsFormat = 'standard' | 'opencode' | 'vscode' | 'zcode' | 'codex-toml';
@@ -150,6 +151,11 @@ const MCP_SERVERS: McpServerDefinition[] = [
     key: 'chromeDevtools',
     templateFile: 'chrome-devtools.json',
     instruction: 'Chrome Devtools MCP: No additional configuration needed. Server provides your coding agent control and inspect a live Chrome browser.',
+  },
+  {
+    key: 'floo',
+    templateFile: 'floo.json',
+    instruction: 'Floo MCP: Set FLOO_KEY environment variable with your Floo API key. Server provides tools to build and run production web apps on Floo (hosting, Postgres, auth, scheduled jobs, storage). Docs: https://getfloo.com/docs/guides/mcp',
   },
   {
     key: 'playwright',
