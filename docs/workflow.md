@@ -413,10 +413,22 @@ reruns link/task/dependency integrity checks. `Original Request` stays verbatim;
 revisioned Research Context remains committed scope and drift produces
 `WARN [research-drift]`. `--list` is read-only.
 
-Optional `+check` (also enabled by `workflow.improve_check: true`, overridden
-for one invocation with `--no-check`) runs a single fresh-context `review-validator` with a runtime-enforced `Read`, `Glob`, `Grep` allowlist on the refinements (`missing` / `improvements` / `removals` / `out_of_scope` groups), drops invented items, rewrites partially-correct ones, and appends `Hidden by +check` / `Adjusted by +check` counters to the Step 5 Summary block. Dependency fixes are recomputed against the filtered list after validation.
+Optional `+check` asks one fresh-context `review-validator` to check proposed
+refinements. Claude Code enforces a `Read`, `Glob`, `Grep` allowlist, so
+`workflow.improve_check: true` can also enable the check. Use `--no-check`
+to skip it once.
 
-If that allowlist is unavailable or unenforced (including Codex), no validator is dispatched: findings stay unchanged, counters are omitted, and `WARN [+check]` explains the limitation. There is no full-tool fallback.
+In Codex, only an explicit `+check` runs the validator. A warning before
+dispatch explains that the agent inherits session permissions and MCP access.
+The agent receives the full plan (including all linked ultra phases) and
+relevant source excerpts with instructions to use no tools. The runtime
+does not enforce that instruction. Config alone cannot opt into this mode.
+
+Successful validation drops invented items, revises partially correct ones
+and reports `Hidden by +check` and `Adjusted by +check`. If validation is
+unavailable or the Codex evidence is incomplete, `WARN [+check]` explains why
+all findings were kept and the counters omitted. The skill never substitutes
+a different agent. It recomputes dependencies on the resulting list in either case.
 
 Combined with `--list`, validation flags and the configured default are silently ignored — there is no refinement to validate.
 

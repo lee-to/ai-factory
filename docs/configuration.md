@@ -862,7 +862,7 @@ warmup:
 workflow:
   explore_mode: regular            # regular | ultra; explicit mode wins
   plan_mode: ask                   # ask | fast | full | ultra; explicit mode wins
-  improve_check: false             # true enables +check; --no-check overrides once
+  improve_check: false             # Codex requires explicit +check even when true
   fix_mode: ask                    # ask | now | plan; --fix-now / --plan-first wins
   fix_patch: true                  # learning patch; --patch / --no-patch wins
   # roadmap_next_mode: full        # optional; otherwise concrete plan_mode or ultra

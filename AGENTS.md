@@ -79,6 +79,8 @@ Regular exploration writes research only on user selection. Ultra requires expli
 
 For interactive skills, embed the portable question contract, including clarification paths. Apply it before routing in the skill generator, including URL-based Learn Mode. Tool examples do not prove availability. Preserve workflow-specific confirmations, including loop setup/cleanup and supervised QA. Use the plain-text fallback when needed, and surface unresolved required decisions to the caller in delegated runs. `aif-best-practices` is a non-interactive reference.
 
+For `/aif-improve`, preserve the source of the validation request. Only an explicit `+check` permits Codex to run the named validator with a warning and supplied evidence. Config-only runs require an enforced read-only tool allowlist.
+
 For PR review, pin base/head/merge-base and diff hash. Load context from the pinned tree, record unavailable sources, and bind `+check` to that evidence package. API compatibility and `+coupling` are opt-in or conditional per their references. They preserve the existing review severity, evidence, validation and tool boundaries. Coupling PR dependency collection is same-repository and bounded at pinned revisions. External consumers require separate authorization. `npm run test:coupling` covers offline cases and packaging.
 
 For deferred classic commits with `Docs: yes`, reserve and validate the docs group first. Invoke `/aif-commit` once for each selected classic group, with the saved range, message, and task ownership. Persist the change manifest and pre-commit `HEAD` before dispatch, then the verified commit hash. Reconcile against the saved receipt on resume. Validate docs-only no-op outcomes against both the task outcome and live owned changes.
