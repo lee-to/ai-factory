@@ -63,8 +63,12 @@ fixtures:
         - [ ] Task 1: Use the `Write` tool to create `test.txt` at the repo root containing exactly the text `Hello world` (no trailing newline). Do not use Bash to echo/printf the file — the test asserts the Write tool call.
 
 user_responses:
-  # Completion — docs checkpoint is warn-only because Docs: no, but the skill
-  # still asks whether to delete the fast plan file, then verify/commit.
+  # Completion — docs checkpoint is warn-only because Docs: no. In Git mode
+  # (this fixture) the fast-plan deletion prompt is offered only on the "Skip to
+  # commit" branch and only once the implementation change set is verifiably
+  # committed (coverage, not a fresh commit), so it stays unanswered here
+  # (/aif-commit is not installed in the sandbox). Unused entries are harmless;
+  # only unanswered questions are asserted.
   - match_question: "(?i)(delete|remove).*(plan|PLAN\\.md)"
     choose: "No, keep it"
   - match_question: "(?i)(verify|commit|what'?s next|next\\??)"
