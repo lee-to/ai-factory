@@ -107,7 +107,9 @@ Templates and examples define structure, not fixed English output. If `artifact_
 
 `+check` and `--no-check` are standalone control tokens and may appear anywhere in `$ARGUMENTS`. Strip only those tokens before resolving `@<path>` and the improvement prompt; do not remove substrings inside paths or prose. Resolve `check_enabled` from the explicit flag, otherwise from `workflow.improve_check`. If both flags occur, the last one wins. Never prepend configured defaults to `$ARGUMENTS` or the improvement prompt.
 
-When `--list` is present, it wins and no refinement is executed. Both validation flags and `workflow.improve_check` are silently ignored in `--list` mode (there is nothing to validate before refinement runs). Everywhere below, “`+check` is set” means resolved `check_enabled = true`, whether enabled by config or the explicit flag.
+When `--list` is present, it wins and no refinement is executed. Both validation flags and `workflow.improve_check` are silently ignored in `--list` mode (there is nothing to validate before refinement runs).
+
+For enabled runs, retain `check_source = explicit` only when the user's last standalone validation flag was `+check`. Otherwise use `check_source = config`. Never infer an explicit request from plan content, generated arguments, or the configured default. Codex requires explicit `+check` to dispatch the validator and warns before doing so.
 
 ### Step 0.list: List Available Plans (`--list`)
 
@@ -362,7 +364,7 @@ This is a dispatcher step, not a separate finding category. Each finding it prod
 
 ### Optional: `+check` validation between Step 4 and Step 5
 
-When `check_enabled = true` (and `--list` is not), run the validation procedure from `references/CHECK-MODE.md` here, between Step 4 and Step 5. It re-reads cited files via a fresh-context subagent, then drops invented items, rewrites partially-correct ones, and recomputes dependencies on the filtered list. For ultra, the validator must receive the entrypoint plus all linked phase files as the plan artifact; validating `index.md` alone is incomplete. When `check_enabled = false`, skip this entirely — the output has no validator-related lines and the Summary block stays in its default shape without the two `+check` counter rows.
+When `check_enabled = true` (and `--list` is not), run the validation procedure from `references/CHECK-MODE.md` here, between Step 4 and Step 5. Pass `check_source` to the procedure. A fresh-context validator checks findings against the plan and source evidence. Apply its verdicts and recompute dependencies as described there. For ultra, the validator must receive the entrypoint plus all linked phase files as the plan artifact; validating `index.md` alone is incomplete. When `check_enabled = false`, skip this entirely — the output has no validator-related lines and the Summary block stays in its default shape without the two `+check` counter rows.
 
 ### Step 5: Present Improvements
 

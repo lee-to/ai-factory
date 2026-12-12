@@ -174,8 +174,11 @@ workflow:
   improve_check: true
 ```
 
-With these settings, `/aif-explore <topic>`, `/aif-plan <request>`, and
-`/aif-improve` behave like their explicit `ultra`, `full`, and `+check` forms.
+With these settings, `/aif-explore <topic>` uses `ultra`, `/aif-plan <request>`
+uses `full`, and `/aif-improve` requests validation by default. Automatic
+validation requires an enforced read-only tool allowlist. In Codex, use
+`/aif-improve +check` explicitly to run the validator with a warning about
+inherited permissions.
 
 Explicit arguments win: `/aif-explore regular <topic>` restores regular
 exploration and its save prompt; `/aif-plan fast <request>` uses fast mode;

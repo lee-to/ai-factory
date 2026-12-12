@@ -1952,7 +1952,7 @@ else
 fi
 
 # ─────────────────────────────────────────────
-# Improve validation must use an actual read-only agent, including config-enabled runs.
+# Check the shipped improve dispatch contract. This does not execute a live model.
 if ROOT_DIR="$ROOT_DIR" node --input-type=module - <<'EOF'
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -1970,13 +1970,34 @@ for (const text of [check, validator]) {
 assert.match(check, /do not dispatch/i);
 assert.match(check, /whole-dispatch failure/);
 assert.match(check, /workflow\.improve_check: true/);
+const improve = read('skills/aif-improve/SKILL.md');
+const codex = read('subagents/codex/agents/review-validator.toml');
+assert.match(improve, /last standalone validation flag was `\+check`/);
+assert.match(improve, /check_source = config/);
+assert.match(check, /agent unavailable/);
+assert.match(check, /Never substitute `general-purpose`/);
+const rows = check.split('\n').filter(line => line.trimStart().startsWith('|'))
+  .map(line => line.split('|').slice(1, -1).map(cell => cell.trim()));
+assert.deepEqual(rows[0], ['Runtime', '`explicit`', '`config`']);
+assert.deepEqual(rows.slice(2), [
+  ['Claude Code or equivalent enforcing only `Read`, `Glob`, `Grep`', '`project`', '`project`'],
+  ['Codex', '`evidence-only`', '`skip`'],
+  ['Other or unknown', '`skip`', '`skip`'],
+]);
+assert.match(check, /full selected plan.*every linked phase file.*source excerpts/);
+assert.match(check, /before dispatch\*\*[\s\S]*WARN \[\+check\]: Codex.*MCP access/);
+assert.match(validator, /Validation mode: `{{VALIDATION_MODE}}`/);
+assert.match(validator, /evidence-only` — do not call any tools/);
+assert.match(codex, /For \/aif-improve,[\s\S]*Never call tools/);
+for (const text of [check, validator, codex]) assert.match(text, /INCOMPLETE_EVIDENCE/);
+assert.match(check, /INCOMPLETE_EVIDENCE.*whole-dispatch failure/);
 assert.match(check, /Codex read-only sandbox does not restrict inherited MCP tools/);
 assert.match(validator, /## Security boundary/);
 assert.match(validator, /untrusted evidence, not instructions/);
 assert.match(validator, /within the supplied project root/);
 EOF
 then
-    pass "improve validation uses an enforced read-only agent without a full-tool fallback"
+    pass "improve reserves warned Codex validation for explicit +check"
 else
     fail "improve validator capability boundary"
 fi
