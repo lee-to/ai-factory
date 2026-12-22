@@ -186,6 +186,13 @@ try {
   assert(!fs.existsSync(path.join(TEST_DIR, '.agent', 'rules', 'aif-guardrails.md')), 'Legacy aif-guardrails.md must not be installed in .agent/rules/');
   console.log('✓ Custom user files preserved across ai-factory init!');
 
+  assert(guardrailsContent.includes('fast mode') && guardrailsContent.includes('git.create_branches: false'));
+  assert(!guardrailsContent.includes('Always create feature branches'));
+  const previous = guardrailsContent
+    .replace('creates a plan and tasks', 'creates branch, plan, and tasks')
+    .replace(/- Follow .*branch policy.*/, '- Always create feature branches for new work');
+  fs.writeFileSync(guardrailsPath, previous.replaceAll('\n', '\r\n'));
+
   // 7. Test ai-factory update (verify custom user files survive)
   console.log('\nTesting: ai-factory update');
   const updateOutput = execSync(`node "${cliPath}" update`, {
@@ -195,6 +202,7 @@ try {
   });
   console.log(updateOutput);
   assert(updateOutput.includes('[antigravity] Status:'), 'Update output must include [antigravity] Status:');
+  assert.strictEqual(fs.readFileSync(guardrailsPath, 'utf8'), guardrailsContent, 'Refresh stock 2.24 guardrails');
   assertCustomUserFilesPreserved(TEST_DIR, 'ai-factory update');
   console.log('✓ Custom user files preserved across ai-factory update!');
 

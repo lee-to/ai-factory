@@ -1514,6 +1514,12 @@ export async function updateSkills(
     })
     : [];
 
+  // Runtime artifacts can change even when all selected skills are current.
+  if (!newSkillsToInstall.length && !skillsToInstall.length) {
+    const runtime = options.renderContext?.transformerAgentId ?? agentInstallation.id;
+    await getTransformer(runtime).refreshWithoutInstall?.(projectDir);
+  }
+
   const installedSet = new Set(installedBaseSkills);
 
   for (const skillName of updatableBaseSkills) {

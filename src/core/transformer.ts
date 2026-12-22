@@ -16,6 +16,8 @@ export interface AgentTransformer {
   transform(skillName: string, content: string): TransformResult;
   transformReference?(skillName: string, content: string): string;
   postInstall?(projectDir: string): Promise<void>;
+  // Refresh versioned runtime files on updates that skipped postInstall.
+  refreshWithoutInstall?(projectDir: string): Promise<void>;
   // Runs after managed skill directories are removed, even when nothing is installed afterwards.
   postRemove?(projectDir: string, removedSkills: string[]): Promise<void>;
   // Rebuilds what a runtime derives from the installed skill set, such as ZCode command
