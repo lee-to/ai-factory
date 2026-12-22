@@ -328,6 +328,8 @@ High-level project planning. Creates `paths.roadmap` (default: `.ai-factory/ROAD
 
 ### `/aif-plan [fast|full|ultra] <description>` — plan the work
 
+With tests enabled and a runnable test boundary, planning recommends task-based TDD for business rules, money, security, parsers and API behavior. Layout, docs and configuration-only work generally use implementation-first. Handoff applies the recommendation to unspecified preferences. Explicit choices and project requirements take precedence. Inline `/aif-implement --without-plan` also checks high-risk behavior with a focused test or a bounded reproduction and reports any gap.
+
 ```
 /aif-plan Add user authentication with OAuth       # Uses config, otherwise asks which mode
 /aif-plan fast Add product search API              # Quick plan, no branch

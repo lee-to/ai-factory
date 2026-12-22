@@ -60,10 +60,9 @@ Use the resolved config from Step 0:
 
 1. Announce: `Inline implementation: <description>`
 2. Read only files relevant to the described scope
-3. Apply changes following existing code patterns and skill-context rules
-4. Apply project logging policy (default `standard`) per `references/LOGGING-GUIDE.md`
-5. Do not add tests by default. Add them only if the description explicitly requests tests (e.g. "with tests", "add tests for X") OR if existing project conventions / touched code paths clearly require them (e.g. a test file mirrors every source file in the area being changed, or a RULES.md / skill-context rule mandates test coverage for this kind of change). When in doubt, prefer NO tests and let the user follow up via `/aif-plan` if wider test coverage is needed.
-6. Verify the change compiles/runs and the described behavior works
+3. Before editing, honor explicit testing choices and project requirements. Resolve conflicts first. For changes to business rules, money, authorization, security, parsers or API behavior, use the smallest focused behavioral test by default. Reuse an existing test if it already covers the change. Otherwise add a case in the existing suite, preferably failing first. For layout, docs or mechanical edits use a focused smoke check unless tests are requested or required.
+4. Apply changes following existing code patterns and skill-context rules. Apply project logging policy (default `standard`) per `references/LOGGING-GUIDE.md`.
+5. Verify the change compiles/runs and exercise the described behavior. Rerun the focused test after editing. When no harness exists or new tests are excluded, use a bounded command or manual reproduction where possible. Report the actual check, outcome and any unverified behavior. Do not install a test framework by default or claim an unrun check passed.
 
 **Prohibited in inline mode:**
 

@@ -491,7 +491,12 @@ Logging: `INFO [aif-plan] resolved plan artifact: <path> (mode=<mode>, format=<v
 
 ### Step 1.3: Ask About Preferences
 
-**IMPORTANT: Always ask the user before proceeding:**
+**Methodology recommendation.** Respect explicit choices and project rules. In interactive mode recommend one option and ask the applicable questions below. In `HANDOFF_MODE=1` use the recommendation for unspecified preferences without prompting. Record the rationale and one plan-wide selection in the existing Settings format.
+
+- With tests enabled and a runnable test boundary, recommend `tdd` with `task-based` granularity for changes to business rules, money, authorization, security, parsers or API behavior. Start with a failing behavioral example, make it pass, then refactor. For an API change include a contract check.
+- For layout, documentation or configuration only, recommend `implementation-first` and a focused visual, build or config check. Assess behavior first (a permissions config can change authorization). Avoid artificial unit tests.
+- Use `implementation-first` as the fallback. With tests disabled, omit test tasks and TDD granularity. Keep `feature-based` available for a phase-wide test batch. Flag conflicting requirements before planning dependent work.
+- For a bug report point to the existing `/aif-fix` regression-first policy. Do not start implementation from planning.
 
 ```
 AskUserQuestion: Before we start, a few questions:
@@ -514,8 +519,8 @@ AskUserQuestion: Before we start, a few questions:
    b. Incremental at end - all commits created after implementation completes
    c. Single commit at end - one commit after all implementation
 
-5. Development methodology?
-   a. Implementation-first (default)
+5. Development methodology? (only when tests are enabled)
+   a. Implementation-first
    b. Test-driven development (TDD)
 
 [If TDD selected, ask conditional follow-up:]
@@ -543,7 +548,7 @@ Store all preferences — they will be used in the plan entrypoint and passed to
   - This affects whether commits are interspersed with implementation or grouped at the end
 
 - **Development methodology**: Controls the order of implementation and testing
-  - `implementation-first`: Traditional approach where implementation comes before tests (default)
+  - `implementation-first`: Traditional approach where implementation comes before tests (fallback)
   - `tdd`: Test-driven development where tests are written before implementation
   - When TDD is selected, a follow-up question asks about TDD granularity
 
