@@ -172,6 +172,8 @@ Before auditing implementation, read [task completion and code quality checks](r
 
 ## Step 3: Consistency Checks
 
+Check the selected logging policy and project requirements. Accept `Logging: minimal` without DEBUG or INFO logs. Omitted instrumentation alone is no finding when there is no relevant event or requirement. Flag unsafe payload logging at any level.
+
 ### 3.0 Requirements Provenance and Semantic Consistency
 
 Verify the full chain `authoritative requirements → plan → implementation →

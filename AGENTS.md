@@ -8,7 +8,7 @@ AI Factory is a TypeScript CLI and skill distribution system. It installs skills
 - Edit bundled skill sources under `skills/`. Installed copies and runtime renderings are generated from those sources. Use `aif-*` names. Search skills.sh before creating a skill that may already exist.
 - Resolve `.ai-factory/config.yaml` when present. Use the configured DESCRIPTION and ARCHITECTURE as the sources of truth for project scope and architecture. Follow area rules over base rules over the project-wide rules file. Keep plans under the configured AI Factory paths.
 - Respect explicit scope and artifact ownership. `/aif` sets up project context and stops before implementation. Plan, explore, implement, verify, and commit each have their own scope.
-- Add configurable verbose logging when implementing code. Use the existing logger and log levels, and give actionable errors. Add tests when requested or specified by the implementation plan. Run the existing checks applicable to the change. For plans with five or more tasks, define commit checkpoints.
+- Use the existing logger and configurable levels at useful boundaries. Default to standard logging, honor the selected level, exclude secrets and personal data, and give actionable errors. Add tests when requested or specified by the implementation plan. Run the existing checks applicable to the change. For plans with five or more tasks, define commit checkpoints.
 - Preserve exact original request text, source revisions, statuses, and machine-readable markers wherever the workflow defines a compatibility contract. Preserve the boundary between discovered, authorized, executed, and verified work.
 
 ## Project Structure

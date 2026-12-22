@@ -1,6 +1,6 @@
 ---
 name: aif-fix
-description: Fix a bug or problem. Supports fix-now or plan-first; no args executes FIX_PLAN.md. When a regression check is needed, reproduce first, then implement and rerun it. Adds logging and suggests extra coverage.
+description: Fix a bug or problem. Supports fix-now or plan-first; no args executes FIX_PLAN.md. When a regression check is needed, reproduce first, then implement and rerun it. Suggests extra coverage.
 argument-hint: "[--fix-now | --plan-first] [--patch | --no-patch] <bug description or error message>"
 allowed-tools: Read Write Edit Glob Grep AskUserQuestion Questions Task mcp__handoff__handoff_sync_status mcp__handoff__handoff_push_plan mcp__handoff__handoff_get_task mcp__handoff__handoff_list_tasks mcp__handoff__handoff_update_task
 disable-model-invocation: false
@@ -84,7 +84,7 @@ Bash: printenv HANDOFF_SKIP_REVIEW || true
 
 The Handoff coordinator already manages status transitions and DB writes directly. Do NOT call MCP tools. Instead:
 
-- **No interactive questions:** Do not use `AskUserQuestion`. Honor the mode resolved in Step 0; only `ask` falls back to "Fix now" in autonomous Handoff. When a regression check is needed for the bug, include regression-first handling and logging.
+- **No interactive questions:** Do not use `AskUserQuestion`. Honor the mode resolved in Step 0; only `ask` falls back to "Fix now" in autonomous Handoff. When a regression check is needed for the bug, include regression-first handling.
 - **Plan annotation (MANDATORY):** If `HANDOFF_TASK_ID` is non-empty, you MUST insert `<!-- handoff:task:<HANDOFF_TASK_ID> -->` as the very first line of the fix plan file, before the title. **Omitting this annotation when HANDOFF_TASK_ID is set is a bug — verify before completing.** This applies to both Step 1.1 (creating new plan) and any plan rewrite.
 
 #### When `HANDOFF_MODE` is NOT `1` (manual Claude Code session)
@@ -243,7 +243,7 @@ Record the selected regression check, pre-fix result, and any fallback decision 
 
 ### Apply the fix
 
-After the Canonical Regression-First Policy permits implementation, read [fix implementation and logging](references/FIX-IMPLEMENTATION.md). Apply the smallest root-cause fix with configurable `[FIX]` or `[FIX:<issue-id>]` logging; do not add unrelated features or refactoring.
+After the Canonical Regression-First Policy permits implementation, read [fix implementation and logging](references/FIX-IMPLEMENTATION.md). Apply the smallest root-cause fix following project logging conventions; do not add unrelated features or refactoring.
 
 ### Step 4: Verify the Fix
 
@@ -259,7 +259,7 @@ After verification, read [completion, manual Handoff final sync, and extra cover
 
 ## Logging contract
 
-Read [logging patterns](references/FIX-LOGGING.md) before editing fix code. Every fix logs inputs, success, and errors with configurable `[FIX]`/`[FIX:<issue-id>]` logging; context-gate outputs use `WARN`/`ERROR` without changing other skills' policies.
+Read [logging patterns](references/FIX-LOGGING.md) before editing fix code. Use the existing logger only for useful, sanitized boundary events. No special prefix is required. Keep context-gate outputs at `WARN`/`ERROR` without changing other skills' policies.
 
 ## Worked examples
 
@@ -271,7 +271,7 @@ Read [fix examples](references/FIX-EXAMPLES.md) only when a worked example is ne
 2. **Plan mode = plan only** - When user chooses "Plan first", create the plan and STOP. Do NOT fix.
 3. **Execute mode = follow the plan** - When the resolved fix plan exists, follow it step by step. Delete it after verified execution only if it is the default `.ai-factory/FIX_PLAN.md`; preserve custom/non-default fix plan files.
 4. **NO reports** - Don't create summary documents (patches are learning artifacts, not reports)
-5. **ALWAYS log** - Every fix must have logging for feedback
+5. **Verify the fix** - Report the regression result or its limitations
 6. **Regression-first when checks are needed** - When a bug needs regression coverage, follow the Canonical Regression-First Policy before changing implementation code, confirm the problem when reproducible, then verify the same regression check after the fix
 7. **Do not fit tests to implementation** - Regression tests encode the reported/expected behavior, not the internal implementation shape
 8. **ALWAYS suggest additional tests** - Help prevent nearby regressions beyond the required regression check
@@ -280,7 +280,7 @@ Read [fix examples](references/FIX-EXAMPLES.md) only when a worked example is ne
 11. **One fix at a time** - Don't scope creep
 12. **Clean up** - Delete only the default fix plan after verified execution; preserve custom/non-default fix plan files
 13. **Ownership boundary** - `/aif-fix` owns `paths.fix_plan` and `paths.patches`; treat `.ai-factory/DESCRIPTION.md`, roadmap, rules, and architecture context artifacts as read-only unless the user explicitly requests otherwise
-14. **Logging scope** - Keep `[FIX]` logging requirements for fixes; context-gate outputs in this command should use `WARN`/`ERROR` and must not change global logging policy in other skills
+14. **Logging scope** - Respect project requirements and exclude secrets and personal data. Context-gate outputs in this command should use `WARN`/`ERROR` and must not change global logging policy in other skills
 
 ## Result format
 
@@ -288,7 +288,7 @@ Before displaying the fix summary, read [result template](references/FIX-OUTPUT.
 
 ### Learning patch policy
 
-After a completed fix (including existing-plan execution), only when the resolved patch policy is enabled, read [self-improvement patch creation](references/FIX-PATCH.md) and write the timestamped learning artifact under configured `paths.patches` in `artifact_language`. Include problem, root cause, solution, prevention, and tags. When disabled, skip that reference and all patch writes/directory creation; state in `ui_language` that learning patch creation was skipped by policy. Existing patches and their optional read-only fallback remain unchanged. Plan-first runs stop before execution and never create a completed-fix patch; resolve the policy anew when executing the plan later. Failed/blocked fixes do not produce completed-fix patches. Patch settings never skip regression verification, logging, extra coverage suggestions, Handoff sync, or default-plan cleanup.
+After a completed fix (including existing-plan execution), only when the resolved patch policy is enabled, read [self-improvement patch creation](references/FIX-PATCH.md) and write the timestamped learning artifact under configured `paths.patches` in `artifact_language`. Include problem, root cause, solution, prevention, and tags. When disabled, skip that reference and all patch writes/directory creation; state in `ui_language` that learning patch creation was skipped by policy. Existing patches and their optional read-only fallback remain unchanged. Plan-first runs stop before execution and never create a completed-fix patch; resolve the policy anew when executing the plan later. Failed/blocked fixes do not produce completed-fix patches. Patch settings never skip regression verification, applicable logging, extra coverage suggestions, Handoff sync, or default-plan cleanup.
 
 ### Context Cleanup
 
@@ -305,6 +305,6 @@ Suggest the user to free up context space if needed: `/clear` (full reset) or `/
 - ❌ Generate reports or summaries (patches are NOT reports — they are learning artifacts)
 - ❌ Refactor unrelated code
 - ❌ Add features while fixing
-- ❌ Skip logging
+- ❌ Log raw inputs, results or credentials
 - ❌ Skip test suggestion
 - ❌ Skip patch creation when the resolved patch policy is enabled

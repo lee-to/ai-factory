@@ -356,6 +356,8 @@ Runs a strict iterative Reflex Loop with phase-based execution and quality gates
 - Full protocol and schemas: [Reflex Loop](loop.md), including [phase dispatch and resume](loop.md#phase-dispatch-and-resume)
 
 ### `/aif-implement`
+
+Planning and inline implementation default to `standard` logging. The saved plan controls implementation and verification. `minimal` allows WARN/ERROR only, `standard` adds key INFO events and `verbose` enables targeted DEBUG diagnostics. Reuse project logging at useful boundaries, exclude sensitive data and avoid routine instrumentation in tests and pure functions.
 Executes the plan:
 ```
 /aif-implement        # Continue from where you left off
@@ -433,10 +435,10 @@ Bug fix with optional plan-first mode:
 - Investigates codebase to find root cause
 - When a bug needs regression coverage, follows the Canonical Regression-First Policy before implementation: create or identify a regression check, handle no-regression-check or non-reproducible fallbacks, then preserve the same check for verification
 - The Canonical Regression-First Policy is defined in `skills/aif-fix/SKILL.md`
-- Applies fix WITH logging (`[FIX]` prefix for easy filtering)
+- Reuses the project logger where useful. Fixes need no special log prefix. Regression checks provide verification.
 - Reruns the same regression check after the fix when available, then suggests any useful extra coverage
-- Creates a **self-improvement patch** in `paths.patches` (default: `.ai-factory/patches/`) after a completed fix unless `workflow.fix_patch: false` or `--no-patch` disables it. `--patch` enables it once. The last flag wins independently for mode and patch policy; overrides are not saved. Disabling patches preserves existing patches and all verification, logging, Handoff, and cleanup steps.
-- User-facing fix summaries use `language.ui`; `FIX_PLAN.md` and patch artifacts use `language.artifacts` while preserving `[FIX]`, commands, paths, identifiers, raw errors, and patch tags according to `language.technical_terms`
+- Creates a **self-improvement patch** in `paths.patches` (default: `.ai-factory/patches/`) after a completed fix unless `workflow.fix_patch: false` or `--no-patch` disables it. `--patch` enables it once. The last flag wins independently for mode and patch policy; overrides are not saved. Disabling patches preserves existing patches and all verification, applicable logging, Handoff, and cleanup steps.
+- User-facing fix summaries use `language.ui`; `FIX_PLAN.md` and patch artifacts use `language.artifacts` while preserving existing log prefixes, commands, paths, identifiers, raw errors, and patch tags according to `language.technical_terms`
 
 **Plan-first mode** — for complex bugs or when you want to review the approach:
 ```

@@ -61,7 +61,7 @@ Use the resolved config from Step 0:
 1. Announce: `Inline implementation: <description>`
 2. Read only files relevant to the described scope
 3. Apply changes following existing code patterns and skill-context rules
-4. Apply verbose logging per `references/LOGGING-GUIDE.md`
+4. Apply project logging policy (default `standard`) per `references/LOGGING-GUIDE.md`
 5. Do not add tests by default. Add them only if the description explicitly requests tests (e.g. "with tests", "add tests for X") OR if existing project conventions / touched code paths clearly require them (e.g. a test file mirrors every source file in the area being changed, or a RULES.md / skill-context rule mandates test coverage for this kind of change). When in doubt, prefer NO tests and let the user follow up via `/aif-plan` if wider test coverage is needed.
 6. Verify the change compiles/runs and the described behavior works
 

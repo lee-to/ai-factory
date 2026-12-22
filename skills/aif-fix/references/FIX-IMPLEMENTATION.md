@@ -1,29 +1,5 @@
 ### Step 3: Implement the Fix
 
-**Apply the fix with logging:**
+Correct the root cause with the smallest change. Preserve error propagation and existing audit events. For example, fix a parser in place and report a safe error code at the service boundary only if useful. Keep the parser free of logging side effects.
 
-```typescript
-// ✅ REQUIRED: Add logging around the fix
-console.log("[FIX] Processing user input", { userId, input });
-
-try {
-  // The actual fix
-  const result = fixedLogic(input);
-  console.log("[FIX] Success", { userId, result });
-  return result;
-} catch (error) {
-  console.error("[FIX] Error in fixedLogic", {
-    userId,
-    input,
-    error: error.message,
-    stack: error.stack,
-  });
-  throw error;
-}
-```
-
-**Logging is MANDATORY because:**
-
-- User needs to verify the fix works
-- If it doesn't work, logs help debug further
-- Feedback loop: user provides logs → we iterate
+Verify with the same regression check selected before implementation. Diagnostic output alone cannot prove the fix.

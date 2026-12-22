@@ -67,7 +67,7 @@ Bash: printenv HANDOFF_BRANCH_NAME || true
 
 The Handoff coordinator already manages status transitions and DB writes directly. Do NOT call MCP tools (`handoff_sync_status`, `handoff_push_plan`). Instead:
 
-- **No interactive questions:** Do not use `AskUserQuestion` — use sensible defaults (verbose logging, yes to tests, yes to docs, skip roadmap linkage unless the user already selected exact milestones).
+- **No interactive questions:** Do not use `AskUserQuestion` — use sensible defaults (standard logging, yes to tests, yes to docs, skip roadmap linkage unless the user already selected exact milestones).
 - **Mode default:** Resolve explicit mode → valid `workflow.plan_mode` → `fast`. The `ask` default falls back to `fast` in non-interactive Handoff mode; never ask a mode question there. Resolve config in Step 0 before applying this fallback.
 - **Plan annotation (MANDATORY):** If `HANDOFF_TASK_ID` is non-empty, you MUST insert `<!-- handoff:task:<HANDOFF_TASK_ID> -->` as the very first line of the plan entrypoint (`index.md` for ultra; the plan file otherwise), before the title. This annotation links the plan to its Handoff task for bidirectional sync. **Omitting this annotation when HANDOFF_TASK_ID is set is a bug — verify before completing.**
 
@@ -501,8 +501,8 @@ AskUserQuestion: Before we start, a few questions:
    b. No, skip tests
 
 2. Logging level for implementation:
-   a. Verbose (recommended) - detailed DEBUG logs for development
-   b. Standard - INFO level, key events only
+   a. Verbose - targeted DEBUG diagnostics
+   b. Standard (default) - key events and failures
    c. Minimal - only WARN/ERROR
 
 3. Documentation policy after implementation?
@@ -530,11 +530,7 @@ AskUserQuestion: Before we start, a few questions:
 8. Any specific requirements or constraints?
 ```
 
-**Default to verbose logging.** AI-generated code benefits greatly from extensive logging because:
-
-- Subtle bugs are common and hard to trace without logs
-- Users can always remove logs later
-- Missing logs during development wastes debugging time
+**Default to standard logging.** Honor the selected level and project conventions. Preserve mandatory audit events. Specify useful diagnostic events at service, I/O or error boundaries only where needed. Reuse the project logger and its level controls. Never plan raw payload, credential or personal data logging. Omit logging work for tests, pure functions, cryptographic primitives and hot loops by default.
 
 Store all preferences — they will be used in the plan entrypoint and passed to `/aif-implement`.
 
@@ -936,12 +932,7 @@ When `Development methodology: tdd` is selected:
    - Test tasks: Explicitly state "Write failing test for X"
    - Implementation tasks: Reference the specific test they need to pass
    - Refactoring tasks: Emphasize "keep all tests passing"
-   - Include logging requirements for each task type
-
-4. **TDD logging requirements**:
-   - Test tasks: Log test creation, test execution failures
-   - Implementation tasks: Log implementation progress, test validation
-   - Refactoring tasks: Log refactoring changes, test validation after refactoring
+   - Use the test runner for test results. Specify logging only at relevant application boundaries.
 
 **Commit Task Generation Implementation:**
 
@@ -1206,12 +1197,10 @@ Every `TaskCreate` item MUST include:
 
 - Clear deliverable and expected behavior
 - File paths to change/create
-- Logging requirements (what to log, where, and levels)
+- Logging requirements where applicable (safe fields, boundary and level)
 - Dependency notes when applicable
 - Requirement source anchors and applicable behavior combinations when the
   Requirements Reconciliation Gate applies
-
-**Never create tasks without logging instructions.**
 
 Use canonical examples in `references/TASK-FORMAT.md`:
 

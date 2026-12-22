@@ -9,7 +9,7 @@
 1. Search for UserProfile component/function
 2. Find where `.name` is accessed
 3. Add a regression check for the null user case and confirm it fails
-4. Add null check with logging
+4. Add a null check
 5. Rerun the same regression check and confirm it passes
 
 ### Example 2: API Returns Wrong Data
@@ -22,7 +22,7 @@
 2. Trace the query logic
 3. Find the bug (e.g., wrong filter)
 4. Add or identify an integration regression check for the authenticated user case and confirm it fails
-5. Fix with logging
+5. Correct the filter and preserve existing diagnostics
 6. Rerun the same regression check and confirm it passes
 
 ### Example 3: Form Validation Not Working
@@ -35,8 +35,7 @@
 2. Check regex or validation library usage
 3. Add a unit regression test for the invalid email case and confirm it fails
 4. Fix the validation
-5. Add logging for validation failures
-6. Rerun the same regression test and confirm it passes
+5. Rerun the same regression test and confirm it passes
 
 **Example patch:**
 

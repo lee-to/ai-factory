@@ -325,7 +325,7 @@ Compare the plan against what you found. Use `## Original Request` as the origin
 
 **4.2: Task quality issues**
 - Descriptions too vague (no file paths, no specific implementation details)
-- Missing logging requirements
+- Missing diagnostics required by the project or the selected logging policy
 - Missing error handling details
 - Incorrect file paths
 - Missing or incorrect requirement citations, unresolved source conflicts, or a

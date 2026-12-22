@@ -71,6 +71,15 @@ try {
   })) {
     for (const phrase of phrases) assert(read(`skills/${skill}/SKILL.md`).includes(phrase), `${skill}: guard moved out of entrypoint: ${phrase}`);
   }
+  const plan = read('skills/aif-plan/SKILL.md') + read('skills/aif-plan/references/TASK-FORMAT.md');
+  assert.match(plan, /standard logging, yes to tests/);
+  assert.doesNotMatch(plan, /Never create tasks without logging|Log test file creation/);
+  for (const file of ['aif-implement/references/LOGGING-GUIDE', 'aif-fix/references/FIX-LOGGING',
+    'aif-fix/references/FIX-IMPLEMENTATION', 'aif-fix/references/FIX-OUTPUT']) {
+    assert.doesNotMatch(read(`skills/${file}.md`), /console\.|\[FIX\]|ALWAYS add verbose/);
+  }
+  assert.match(read('skills/aif-verify/SKILL.md'), /Accept `Logging: minimal` without DEBUG or INFO/);
+
   console.log('PASS route budgets, selective reachability, optional examples and hard boundaries');
 
   // New references cannot collide in Kilo's shared workflow references directory.

@@ -450,7 +450,7 @@ Add user authentication with OAuth
 
 ## Settings
 - Testing: no
-- Logging: verbose
+- Logging: standard
 - Docs: yes          # /aif-implement shows mandatory docs checkpoint, then routes through /aif-docs
 
 ## Research Context (optional)
