@@ -3,7 +3,7 @@
 # this role only on an explicit +check with a warning.
 name = "review-validator"
 description = "Validate /aif-review findings or /aif-improve plan refinements."
-model = "gpt-5.4-mini"
+model = "gpt-6-luna"
 model_reasoning_effort = "low"
 sandbox_mode = "read-only"
 developer_instructions = """

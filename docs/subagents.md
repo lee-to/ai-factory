@@ -61,16 +61,16 @@ Codex receives the same narrow planning/implementation/review contract shape as 
 
 | Agent | Purpose | Model |
 |---|---|---|
-| `plan-coordinator` | own parent planning session and delegate bounded plan polish passes | `gpt-5.4` |
-| `plan-polisher` | create or refine exactly one implementation plan and critique it | `gpt-5.4-mini` |
-| `implement-coordinator` | own parent implementation session and delegate bounded edits and read-only audits | `gpt-5.4` |
-| `implement-worker` | execute one bounded implementation task | `gpt-5.4-mini` |
-| `best-practices-sidecar` | read-only maintainability audit | `gpt-5.4-mini` |
-| `commit-preparer` | read-only commit-readiness audit | `gpt-5.4-mini` |
-| `docs-auditor` | read-only documentation drift audit | `gpt-5.4-mini` |
-| `review-sidecar` | read-only correctness review | `gpt-5.4-mini` |
-| `review-validator` | validate `/aif-review` findings or `/aif-improve` refinements on explicit `+check` with a warning about inherited permissions | `gpt-5.4-mini` |
-| `security-sidecar` | read-only security review | `gpt-5.4-mini` |
+| `plan-coordinator` | own parent planning session and delegate bounded plan polish passes | `gpt-6.2-sol` |
+| `plan-polisher` | create or refine exactly one implementation plan and critique it | `gpt-6-luna` |
+| `implement-coordinator` | own parent implementation session and delegate bounded edits and read-only audits | `gpt-6.2-sol` |
+| `implement-worker` | execute one bounded implementation task | `gpt-6-luna` |
+| `best-practices-sidecar` | read-only maintainability audit | `gpt-6-luna` |
+| `commit-preparer` | read-only commit-readiness audit | `gpt-6-luna` |
+| `docs-auditor` | read-only documentation drift audit | `gpt-6-luna` |
+| `review-sidecar` | read-only correctness review | `gpt-6-luna` |
+| `review-validator` | validate `/aif-review` findings or `/aif-improve` refinements on explicit `+check` with a warning about inherited permissions | `gpt-6-luna` |
+| `security-sidecar` | read-only security review | `gpt-6-luna` |
 
 Codex also receives a managed `.codex/config.toml` with conservative `[agents]` defaults so native agent orchestration works in freshly initialized projects. AI Factory tracks it through `installedConfigFiles` / `managedConfigFiles` in `.ai-factory.json`. Updates can refresh a file that still matches its saved installation baseline; local changes are preserved, including during `--force` updates.
 

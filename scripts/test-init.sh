@@ -293,6 +293,12 @@ assert_exists "$PROJECT_DIR/.codex/agents/plan-coordinator.toml" "Codex init mus
 assert_exists "$PROJECT_DIR/.codex/agents/implement-coordinator.toml" "Codex init must install implement coordinator"
 assert_exists "$PROJECT_DIR/.codex/agents/review-sidecar.toml" "Codex init must install review sidecar"
 assert_exists "$PROJECT_DIR/.codex/config.toml" "Codex init must install config.toml"
+for role in plan-coordinator implement-coordinator; do
+  assert_contains "$PROJECT_DIR/.codex/agents/$role.toml" '^model = "gpt-6[.]2-sol"$' "$role must use GPT-6.2 Sol"
+done
+for role in plan-polisher implement-worker best-practices-sidecar commit-preparer docs-auditor review-sidecar review-validator security-sidecar; do
+  assert_contains "$PROJECT_DIR/.codex/agents/$role.toml" '^model = "gpt-6-luna"$' "$role must use GPT-6 Luna"
+done
 assert_contains "$PROJECT_DIR/.codex/agents/plan-coordinator.toml" "HANDOFF_MODE" "Codex plan coordinator must be handoff-aware"
 assert_contains "$PROJECT_DIR/.codex/agents/plan-coordinator.toml" "HANDOFF_TASK_ID" "Codex plan coordinator must carry handoff task identity guidance"
 assert_contains "$PROJECT_DIR/.codex/agents/plan-coordinator.toml" "strictly opt-in" "Codex plan coordinator must preserve fast/full defaults"
@@ -907,7 +913,7 @@ node -e "const fs=require('fs');const c=JSON.parse(fs.readFileSync(process.argv[
 
 assert_exists "$BOUNDED_PROJECT_DIR/.codex/agents/bounded-plan-polisher.toml" "bounded helper init must install the Codex plan-polisher helper"
 assert_contains "$BOUNDED_PROJECT_DIR/.codex/agents/bounded-plan-polisher.toml" "Bounded one-shot worker" "bounded helper description must be installed"
-assert_contains "$BOUNDED_PROJECT_DIR/.codex/agents/bounded-plan-polisher.toml" 'model = "gpt-5.4-mini"' "bounded helper must use the bounded mini model"
+assert_contains "$BOUNDED_PROJECT_DIR/.codex/agents/bounded-plan-polisher.toml" 'model = "gpt-6-luna"' "bounded helper must use the configured Luna model"
 assert_contains "$BOUNDED_PROJECT_DIR/.codex/agents/bounded-plan-polisher.toml" 'model_reasoning_effort = "medium"' "bounded helper must use canonical reasoning key"
 assert_contains "$BOUNDED_PROJECT_DIR/.codex/agents/bounded-plan-polisher.toml" 'sandbox_mode = "read-only"' "bounded helper must declare read-only sandbox mode"
 assert_contains "$BOUNDED_PROJECT_DIR/.codex/agents/bounded-plan-polisher.toml" 'developer_instructions = """' "bounded helper must use canonical instructions key"

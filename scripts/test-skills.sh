@@ -2127,7 +2127,7 @@ else
     pass "example extension agent file schema"
 fi
 
-if grep -qF 'model = "gpt-5.4-mini"' "$ROOT_DIR/examples/extensions/aif-ext-hello/agent-files/codex/hello_reviewer.toml" \
+if grep -qF 'model = "gpt-6-luna"' "$ROOT_DIR/examples/extensions/aif-ext-hello/agent-files/codex/hello_reviewer.toml" \
     && grep -qF 'model_reasoning_effort = "medium"' "$ROOT_DIR/examples/extensions/aif-ext-hello/agent-files/codex/hello_reviewer.toml" \
     && grep -qF 'sandbox_mode = "read-only"' "$ROOT_DIR/examples/extensions/aif-ext-hello/agent-files/codex/hello_reviewer.toml" \
     && grep -qF 'developer_instructions = """' "$ROOT_DIR/examples/extensions/aif-ext-hello/agent-files/codex/hello_reviewer.toml" \
