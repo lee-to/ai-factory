@@ -38,6 +38,7 @@ export const WORKFLOW_SKILLS = new Set([
   'aif-commit',
   'aif-explore',
   'aif-fix',
+  'aif-grill',
   'aif-implement',
   'aif-improve',
   'aif-plan',
