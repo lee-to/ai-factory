@@ -254,7 +254,7 @@ managing or backfilling these fields. Neither advisor writes config or plan arti
 
 | Key | Default | Read by skills | Notes |
 |-----|---------|----------------|-------|
-| `rules.base` | `.ai-factory/rules/base.md` | `/aif-skills-audit`, `/aif-implement`, `/aif-verify`, `/aif-rules-check`, `/aif-commit`, `/aif-fix`, `/aif-evolve`, `/aif-transfer`, `/aif-warmup`, `/aif-roadmap-next` | Base project rule file |
+| `rules.base` | `.ai-factory/rules/base.md` | `/aif-plan`, `/aif-skills-audit`, `/aif-implement`, `/aif-verify`, `/aif-rules-check`, `/aif-commit`, `/aif-fix`, `/aif-evolve`, `/aif-transfer`, `/aif-warmup`, `/aif-roadmap-next` | Base project rule file |
 | `rules.<area>` | none | `/aif-skills-audit`, `/aif-implement`, `/aif-verify`, `/aif-rules-check`, `/aif-commit`, `/aif-fix`, `/aif-evolve`, `/aif-transfer`, `/aif-warmup`, `/aif-roadmap-next`; written by `/aif-rules area:<name>` | Named area rule entries like `rules.api`, `rules.frontend`; preserved during `/aif` reruns |
 
 ## Skill Matrix
@@ -271,7 +271,7 @@ managing or backfilling these fields. Neither advisor writes config or plan arti
 | Skill | Reads config | Writes config | Main sections used |
 |-------|--------------|---------------|--------------------|
 | `/aif-architecture` | Yes | No | `paths.description`, `paths.architecture`, `language.ui`, `language.artifacts` |
-| `/aif-plan` | Yes | No | `paths.*` for planning artifacts, `language.ui`, `language.artifacts`, `language.technical_terms`, `git.*`, `workflow.plan_mode` |
+| `/aif-plan` | Yes | No | `paths.*` for planning artifacts, `rules.base`, `rules.<area>`, `language.ui`, `language.artifacts`, `language.technical_terms`, `git.*`, `workflow.plan_mode` |
 | `/aif-plan-overview` | Yes | No | Plan/archive/roadmap paths, language, `git.enabled`, `workflow.plan_id_format`; read-only summary |
 | `/aif-roadmap-next` | Yes | No | Roadmap/plan/archive/context/rules paths, language, `workflow.plan_mode`, user-owned `workflow.roadmap_next_*`; read-only recommendation |
 | `/aif-explore` | Yes | No | `paths.description`, `paths.architecture`, `paths.rules_file`, `paths.roadmap`, `paths.research`, `paths.plan`, `paths.plans`, `paths.rules`, `language.ui`, `language.artifacts`, `language.technical_terms`, `workflow.explore_mode` |

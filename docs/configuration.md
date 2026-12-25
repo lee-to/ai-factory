@@ -797,6 +797,7 @@ When running `ai-factory upgrade`:
 ### Native Agent File and Custom Rule Protection
 
 - **Init and Update**: `ai-factory init` and `ai-factory update` detect pre-existing untracked files in `.agents/agents/` and `.agents/rules/`. Untracked user files and locally modified files are preserved with a warning and never overwritten.
+- **Branch creation** follows `/aif-plan` mode, Git settings and Handoff branch preparation. Update refreshes unmodified 2.24 guardrails.
 - **Artifact Language Compliance**: Guardrail rules installed in `.agents/rules/aif-guardrails.md` defer generated artifact language to `language.artifacts` in `.ai-factory/config.yaml` (defaulting to English if unspecified), while maintaining code, identifiers, and technical syntax in English, and deferring user communication to `language.ui`.
 
 ## `.ai-factory/config.yaml` — User Preferences

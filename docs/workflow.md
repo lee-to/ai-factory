@@ -243,6 +243,8 @@ QA check results are bound to the tested commit plus worktree digest, or to a ma
 
 ## Artifact Ownership and Context Gates
 
+Planning, implementation, fixes, verification and rules checks share the base rules fallback. If `rules.base` is omitted or config is absent, load `.ai-factory/rules/base.md` when present. An explicit `rules.base` replaces this default even if its target is missing. Apply registered area rules over base rules over `paths.rules_file`.
+
 Ownership is command-scoped to avoid conflicting writers:
 
 | Command                                   | Primary artifact ownership                                                                    | Notes                                                     |

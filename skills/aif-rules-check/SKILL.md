@@ -72,6 +72,8 @@ If config is missing or partial, use defaults:
 - `rules.base`: `.ai-factory/rules/base.md`
 - `workflow.plan_id_format`: `slug`
 
+If `rules.base` is omitted or config is absent, load `.ai-factory/rules/base.md` when present. An explicit `rules.base` replaces this default even if its target is missing. Apply registered area rules over base rules over `paths.rules_file`.
+
 If `paths.rules_file` is missing from config, default to `.ai-factory/RULES.md` instead of treating config as incomplete.
 If `git.base_branch` is missing from config, resolve the repository default branch from git metadata when possible; use `main` only as the final fallback.
 

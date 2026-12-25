@@ -56,7 +56,7 @@ Resolve reference paths beside this installed entrypoint, including flat workflo
 - **Paths:** `paths.description`, `paths.architecture`, `paths.rules_file`, `paths.roadmap`, `paths.research`, `paths.plan`, `paths.plans`, `paths.fix_plan`, `paths.specs`, `paths.rules`, and `paths.archive`; derive `research_bundles_dir = <parent directory of paths.research>/research/`
 - **verify_mode:** default verification strictness (`strict` | `normal` | `lenient`)
 - **Git:** `git.enabled`, `git.base_branch`, `git.create_branches`
-- **Rules hierarchy:** the resolved RULES.md path + `rules.base` + named `rules.<area>` entries
+- **Rules hierarchy:** the resolved RULES.md path + `rules.base` + named `rules.<area>` entries. If `rules.base` is omitted or config is absent, load `.ai-factory/rules/base.md` when present. An explicit `rules.base` replaces this default even if its target is missing. Apply registered area rules over base rules over `paths.rules_file`.
 - **Language:** `language.ui` for prompts, user-visible explanations, verification reports, context-gate summaries, issue remediation prompts, and next-step guidance
 - **Workflow:** `workflow.plan_id_format` (default: `slug`) — used by branch-based plan discovery in Step 0.2.
   Active values: `slug` and `sequential`. Discovery treats root `*.md` files as
@@ -76,7 +76,7 @@ If config.yaml doesn't exist, use defaults:
 - Paths: `.ai-factory/` for all artifacts
 - research: `.ai-factory/RESEARCH.md`
 - verify_mode: `normal`
-- Rules: RULES.md only
+- Rules: `.ai-factory/RULES.md` and `.ai-factory/rules/base.md` when present
 - `ui_language`: `en`
 - `workflow.plan_id_format`: `slug`
 

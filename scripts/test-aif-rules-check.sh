@@ -27,6 +27,16 @@ fail() {
     echo -e "  ${RED}FAIL${NC} $1"
 }
 
+for skill in plan implement fix verify rules-check; do
+    file="$ROOT_DIR/skills/aif-$skill/SKILL.md"
+    if grep -Fq 'If `rules.base` is omitted or config is absent, load `.ai-factory/rules/base.md` when present' "$file" &&
+       ! grep -Fq 'RULES.md only' "$file"; then
+        pass "$skill resolves the shared base rules fallback"
+    else
+        fail "$skill has an inconsistent base rules fallback"
+    fi
+done
+
 assert_exact_line() {
     local file="$1"
     local expected="$2"

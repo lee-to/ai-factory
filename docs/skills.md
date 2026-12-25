@@ -790,7 +790,7 @@ Adds project-specific rules and conventions:
 ```
 - Rules are saved to `paths.rules_file` (default: `.ai-factory/RULES.md`) as the axioms artifact
 - **Area rules:** `area:api`, `area:frontend`, `area:backend` - creates `<configured rules dir>/<area>.md` and registers it as `rules.<area>` in `.ai-factory/config.yaml`
-- **Rules hierarchy:** `rules.<area>` > `rules/base.md` > `paths.rules_file`
+- **Rules hierarchy:** `rules.<area>` > `rules.base` > `paths.rules_file`. If `rules.base` is omitted or config is absent, load `.ai-factory/rules/base.md` when present. An explicit `rules.base` replaces this default even if its target is missing.
 - Rules are automatically loaded by `/aif-implement` before task execution
 - Prompts and confirmations use `language.ui`; persisted rule artifacts use `language.artifacts` and preserve stable technical tokens according to `language.technical_terms`
 - Use for coding conventions, naming rules, architectural constraints

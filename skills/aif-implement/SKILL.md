@@ -107,7 +107,7 @@ Handoff sync is handled inline — see **Step 0.2** (after reading the plan file
      `task-based`. Invalid types or values warn and fall back to `classic`.
      Use it only for unreadable or legacy plans; a readable plan's markers and
      sections determine its execution structure.
-   - `rules.base` plus any named `rules.<area>` entries
+   - `rules.base` plus any named `rules.<area>` entries. If `rules.base` is omitted or config is absent, load `.ai-factory/rules/base.md` when present. An explicit `rules.base` replaces this default even if its target is missing. Apply registered area rules over base rules over `paths.rules_file`.
 2. Parse arguments:
    - --list → list available plans only (no implementation; STOP)
    - --without-plan <description> → inline implementation mode; skip plan discovery and jump to Step 0.inline

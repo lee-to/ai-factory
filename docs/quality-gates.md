@@ -12,6 +12,8 @@ Supported gates:
 
 The block must be valid JSON and must appear after the human summary.
 
+The completion hook requires the verify block to end stdout, allowing only trailing whitespace. Send diagnostics to stderr. A broken final report must never fall back to an earlier success.
+
 ## Schema
 
 ```aif-gate-result
