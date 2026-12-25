@@ -384,6 +384,12 @@ symbols, ordered edits, contracts, errors/logging, test policy, acceptance
 criteria, verification, and bundle-integrity checks so a smaller model does not
 have to reconstruct architecture. See [Plan Files](plan-files.md).
 
+Before saving, every mode questions the draft: what it could break, which step is
+the riskiest, and which alternatives were rejected. The answers go to a short
+`## Risks` section (omitted for trivial plans). An interactive run saves the plan
+only after you approve it; Handoff and other non-interactive runs record the
+risks and continue without a prompt.
+
 Full and ultra plans also capture commit strategy (`incremental`,
 `incremental-at-end`, or `single-commit`) and development methodology
 (`implementation-first` or TDD with task-/feature-based granularity).
@@ -502,6 +508,13 @@ Discovery supports an
 explicit plan file or ultra directory, branch/single named full or ultra
 artifact, fast plan, then fix-plan redirect. For ultra, it reads the complete
 phase file before executing a task and updates progress only in `index.md`.
+
+When the implementation departs from the plan, the plan is edited in the same
+change as the code; requirements are never rewritten to match it. A planned check
+that cannot run in the environment stays in its `## Requirements Reconciliation`
+row with `— BLOCKED: <reason>` appended, and its task stays open. The next run
+retries the original check and removes the marker once it has run. The completion
+report gives each row `pass`, `fail`, `not run`, or `BLOCKED`.
 
 `Original Request` supplies original scope; committed Research Context supplies
 revisioned requirements. `--list` is read-only. Docs policy remains
