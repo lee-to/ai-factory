@@ -376,7 +376,7 @@ Executes the plan:
 - Treats `## Original Request` as useful original scope context while executing the task list and committed `Research Context` as the executable plan inputs
 - Uses embedded `Research Context` as committed scope and checks the exact legacy or bundled `RESEARCH.md` source only for revision drift
 - Keeps the plan in sync with the code: a departure from the planned task split, file, approach, or verification is edited into the plan as part of the same change (same commit when the plan is tracked); requirements sections are never rewritten to match the code
-- Marks a reconciliation check that cannot run in the environment as `BLOCKED: <reason>` in its evidence cell and leaves the task open; the completion report lists every `## Requirements Reconciliation` row with `pass | fail | not run | BLOCKED`
+- Marks a reconciliation check that cannot run in the environment by appending `— BLOCKED: <reason>` after the planned check in its evidence cell and leaves the task open; a resumed run retries that check and removes the marker once it has run; the completion report lists every `## Requirements Reconciliation` row with `pass | fail | not run | BLOCKED`
 - `--list` mode is read-only: shows available plan files and exits
 - `--without-plan <description>` mode (inline):
   - Executes exactly one small task from the description — no plan file created, read, or updated

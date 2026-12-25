@@ -74,10 +74,17 @@ TaskUpdate(taskId, status: "in_progress")
   primary path rather than relying only on synthetic fixtures.
 - When a verification listed in `## Requirements Reconciliation` cannot be run
   in this environment (no database, network, credentials, or dependency), keep
-  its row, write `BLOCKED: <reason>` in the row's verification-evidence cell,
-  and leave the task `[ ]` and not completed. Do not replace the check with a
-  weaker one, delete the row, or report it as passed. Continue with tasks that
-  do not depend on the blocked one.
+  its row and the planned check, append ` — BLOCKED: <reason>` after the check in
+  the row's verification-evidence cell, and leave the task `[ ]` and not
+  completed. For example, `npm run test:db` becomes
+  `npm run test:db — BLOCKED: no database`. Do not overwrite the check, replace it
+  with a weaker one, delete the row, or report it as passed. Continue with tasks
+  that do not depend on the blocked one.
+- On a resumed run, try the original check of every `BLOCKED` row again before
+  completing its task. If it passes, remove only the ` — BLOCKED: <reason>`
+  suffix and complete the task. If it runs and fails, remove the suffix, keep the
+  task `[ ]`, and fix the failure. If it still cannot run, keep one suffix with
+  the current reason.
 
 **3.5: Mark as completed**
 

@@ -1226,6 +1226,8 @@ if [[ -n "$AIF_PLAN_RISKS_STEP_LINE" && -n "$AIF_PLAN_SAVE_STEP_LINE" && "$AIF_P
    && grep -Fq 'do not prompt. Write' "$AIF_PLAN_SKILL" \
    && grep -Fxq '## Risks' "$AIF_PLAN_FORMAT_REF" \
    && grep -Fxq '## Risks' "$AIF_PLAN_ULTRA_REF" \
+   && grep -Fq 'Keep `## Risks` exact' "$AIF_PLAN_SKILL" \
+   && grep -Fq 'Keep `## Risks` exact' "$AIF_IMPROVE_SKILL" \
    && grep -Fq 'Preserve an existing `## Risks` section' "$AIF_IMPROVE_SKILL"; then
     pass "plan is interrogated for risks before it is saved"
 else
@@ -1238,7 +1240,9 @@ if grep -Fq '**3.6.1: Keep the plan in sync with the code**' "$AIF_IMPLEMENT_TAS
    && grep -Fq 'does not replace the plan edit' "$AIF_IMPLEMENT_TASK_REF" \
    && grep -Fq 'git diff --cached --stat' "$AIF_IMPLEMENT_TASK_REF" \
    && grep -Fq 'Never rewrite' "$AIF_IMPLEMENT_TASK_REF" \
-   && grep -Fq 'write `BLOCKED: <reason>` in the row'"'"'s verification-evidence cell' "$AIF_IMPLEMENT_TASK_REF" \
+   && grep -Fq 'append ` — BLOCKED: <reason>` after the check' "$AIF_IMPLEMENT_TASK_REF" \
+   && grep -Fq 'Do not overwrite the check' "$AIF_IMPLEMENT_TASK_REF" \
+   && grep -Fq 'On a resumed run, try the original check of every `BLOCKED` row again' "$AIF_IMPLEMENT_TASK_REF" \
    && grep -Fq '`pass | fail | not run | BLOCKED`' "$AIF_IMPLEMENT_COMPLETION_REF" \
    && grep -Fq '`pass` is only for a check executed in this session' "$AIF_IMPLEMENT_COMPLETION_REF"; then
     pass "implementation keeps the plan in sync and reports blocked evidence row by row"
