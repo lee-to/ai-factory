@@ -113,6 +113,8 @@ The commit strategy is selected via preference questions during `/aif-plan` and 
 
 ## TDD Support
 
+With tests enabled and a runnable test boundary, planning recommends task-based TDD for business rules, money, security, parsers and API behavior. Layout, docs and configuration-only work generally use implementation-first. Handoff applies the recommendation to unspecified preferences. Explicit choices and project requirements take precedence. The plan retains one methodology and only TDD plans specify granularity.
+
 AI Factory supports Test-Driven Development (TDD) with two granularity options:
 
 | Granularity | Description | Task Ordering |
