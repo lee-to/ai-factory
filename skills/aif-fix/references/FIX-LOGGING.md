@@ -1,23 +1,7 @@
-## Logging Requirements
+# Fix diagnostics
 
-**All fixes MUST include logging:**
+Follow the project policy and any explicit logging level. Preserve required audit events. No fix-specific prefix is required.
 
-1. **Log prefix**: Use `[FIX]` or `[FIX:<issue-id>]` for easy filtering
-2. **Log inputs**: What data was being processed
-3. **Log success**: Confirm the fix worked
-4. **Log errors**: Full context if something fails
-5. **Configurable**: Use LOG_LEVEL if available
+Reuse the project's configurable logger, levels and redaction rules. Add diagnostics only for actionable events at service, I/O or error boundaries. Avoid duplicate logging. If no logger exists, preserve the existing error path and do not introduce a logger or ad hoc console output by default.
 
-```typescript
-// Pattern for fixes
-const LOG_FIX = process.env.LOG_LEVEL === "debug" || process.env.DEBUG_FIX;
-
-function fixedFunction(input) {
-  if (LOG_FIX) console.log("[FIX] Input:", input);
-
-  // ... fix logic ...
-
-  if (LOG_FIX) console.log("[FIX] Output:", result);
-  return result;
-}
-```
+Allowlist safe fields such as operation name, duration and stable error code. Never log raw inputs, results, headers, exception objects, secrets or personal data, even at DEBUG. Avoid instrumentation in pure functions, cryptographic primitives, hot loops and tests. Use the test runner for results.

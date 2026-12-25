@@ -135,6 +135,7 @@ agy --agent implement-coordinator
 
 `plan-polisher` is not part of `/aif-loop`. It is a self-contained planning worker for Claude Code that:
 - runs an `/aif-plan`-compatible pass directly inside the subagent
+- preserves the caller or plan logging selection and defaults to `standard` when unspecified
 - defaults to the richer `full` planning contract unless the caller explicitly asks for `fast`
 - performs local two-pass exploration (quick reconnaissance + deeper analysis) to cover the same discovery surface that `/aif-plan` normally delegates to `Explore` subagents
 - critiques the generated plan against implementation-readiness criteria

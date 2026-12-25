@@ -111,7 +111,7 @@ Optional conventions step: use `/aif-rules` to append or refine project-wide axi
                         │                                        │                  │                              │
                         │       fast → no branch, PLAN.md        │                  │          Bug fixes           │
                         │    full → git branch, plans/<br>.md    │                  │        Optional plan         │
-                        └────────────────────────────────────────┘                  │         With logging         │
+                        └────────────────────────────────────────┘                  │         Verify the fix       │
                                              │                                      └──────────────────────────────┘
                                              │                                                      │
                                              │                                                      │
@@ -330,6 +330,8 @@ High-level project planning. Creates `paths.roadmap` (default: `.ai-factory/ROAD
 
 ### `/aif-plan [fast|full|ultra] <description>` — plan the work
 
+With tests enabled and a runnable test boundary, planning recommends task-based TDD for business rules, money, security, parsers and API behavior. Layout, docs and configuration-only work generally use implementation-first. Handoff applies the recommendation to unspecified preferences. Explicit choices and project requirements take precedence. Inline `/aif-implement --without-plan` also checks high-risk behavior with a focused test or a bounded reproduction and reports any gap.
+
 ```
 /aif-plan Add user authentication with OAuth       # Uses config, otherwise asks which mode
 /aif-plan fast Add product search API              # Quick plan, no branch
@@ -477,6 +479,8 @@ For full contracts and state transition rules, see [Reflex Loop](loop.md).
 
 ### `/aif-implement` — execute the plan
 
+Planning and inline implementation default to `standard` logging. The saved plan controls implementation and verification. `minimal` allows WARN/ERROR only, `standard` adds key INFO events and `verbose` enables targeted DEBUG diagnostics. Reuse project logging at useful boundaries, exclude sensitive data and avoid routine instrumentation in tests and pure functions.
+
 ```
 /aif-implement        # Continue from where you left off
 /aif-implement --list # Show available plans only (no execution)
@@ -590,7 +594,7 @@ without changing the index when ownership is unclear.
 Two modes — selected by `workflow.fix_mode` (`ask` by default), or by
 `--fix-now` / `--plan-first` for one invocation:
 
-- **Fix now** — investigates, applies the Canonical Regression-First Policy when needed, fixes with logging, then reruns the same regression check when available
+- **Fix now** — investigates, applies the Canonical Regression-First Policy when needed, fixes the root cause, then reruns the same regression check when available
 - **Plan first** – creates `paths.fix_plan` with analysis and fix checklist, then stops for review
 
 The Canonical Regression-First Policy is defined in `skills/aif-fix/SKILL.md`.
@@ -604,7 +608,7 @@ After successful execution, `/aif-fix` deletes only the default `.ai-factory/FIX
 
 If a fix plan references `RESEARCH.md`, `/aif-fix` executes against the embedded Research Context and checks the exact legacy or bundled source only for revision drift.
 
-Completed fixes create a **self-improvement patch** in `paths.patches` (default: `.ai-factory/patches/`) unless `workflow.fix_patch: false` or `--no-patch` disables it; `--patch` enables it once. Mode and patch policy are independent. Plan-first stops before patch creation; later plan execution resolves patch policy anew. Existing plans take priority over mode defaults, and disabling patches preserves verification, logging, Handoff sync, and plan cleanup. Patches improve future workflow runs primarily through `/aif-evolve` (which distills them into `.ai-factory/skill-context/*`).
+Completed fixes create a **self-improvement patch** in `paths.patches` (default: `.ai-factory/patches/`) unless `workflow.fix_patch: false` or `--no-patch` disables it; `--patch` enables it once. Mode and patch policy are independent. Plan-first stops before patch creation; later plan execution resolves patch policy anew. Existing plans take priority over mode defaults, and disabling patches preserves verification, applicable logging, Handoff sync, and plan cleanup. Patches improve future workflow runs primarily through `/aif-evolve` (which distills them into `.ai-factory/skill-context/*`).
 
 ### `/aif-evolve` — improve skills from experience
 

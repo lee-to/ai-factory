@@ -137,7 +137,7 @@ emits `WARN [config]`; the interactive examples above then apply.
 -> Plan slug: user-authentication
 -> Branch: feature/user-authentication (if git branch creation is enabled)
 -> If ROADMAP.md exists: asks about milestone linkage, user picks one (or skips)
--> Asks about tests (Yes), logging (Verbose), docs (Yes)
+-> Asks about tests (Yes), logging (Standard), docs (Yes)
 -> Creates branch only when `git.enabled=true` and `git.create_branches=true`
 -> Explores codebase deeply
 -> Creates 8 tasks with commit checkpoints
@@ -156,7 +156,7 @@ emits `WARN [config]`; the interactive examples above then apply.
 -> Quick reconnaissance
 -> Branch: feature/stripe-checkout
 -> If ROADMAP.md exists: asks about milestone linkage, user picks one (or skips)
--> Asks about tests (No), logging (Verbose), docs (No)
+-> Asks about tests (No), logging (Standard), docs (No)
 -> Creates worktree ../my-project-feature-stripe-checkout
 -> Copies context files, cd into worktree
 -> Explores codebase deeply

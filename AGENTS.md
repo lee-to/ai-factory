@@ -8,7 +8,7 @@ AI Factory is a TypeScript CLI and skill distribution system. It installs skills
 - Edit bundled skill sources under `skills/`. Installed copies and runtime renderings are generated from those sources. Use `aif-*` names. Search skills.sh before creating a skill that may already exist.
 - Resolve `.ai-factory/config.yaml` when present. Use the configured DESCRIPTION and ARCHITECTURE as the sources of truth for project scope and architecture. Follow area rules over base rules over the project-wide rules file. When config or `rules.base` is absent, use `.ai-factory/rules/base.md` if present. Keep plans under the configured AI Factory paths.
 - Respect explicit scope and artifact ownership. `/aif` sets up project context and stops before implementation. Plan, explore, implement, verify, and commit each have their own scope.
-- Add configurable verbose logging when implementing code. Use the existing logger and log levels, and give actionable errors. Add tests when requested or specified by the implementation plan. Run the existing checks applicable to the change. For plans with five or more tasks, define commit checkpoints.
+- Use the existing logger and configurable levels at useful boundaries. Default to standard logging, honor the selected level, exclude secrets and personal data, and give actionable errors. Add tests when requested or specified by the implementation plan. Run the existing checks applicable to the change. For plans with five or more tasks, define commit checkpoints.
 - Preserve exact original request text, source revisions, statuses, and machine-readable markers wherever the workflow defines a compatibility contract. Preserve the boundary between discovered, authorized, executed, and verified work.
 
 ## Project Structure
@@ -76,6 +76,8 @@ Apply [workflow ownership and context gates](docs/workflow.md#artifact-ownership
 Planning advisors are read-only. Plan overview follows implementation discovery and reads only linked ultra phase summaries. Roadmap next estimates mode-sized scope and leaves writes to the selected planning invocation. Setup preserves its user-owned mode/capacity settings. Keep advisor output and any command catalog results as declarations, without authorizing execution.
 
 Regular exploration writes research only on user selection. Ultra requires explicit mode or config. Include C4, ADR, or dependency artifacts only with evidence, promote material conclusions to the Active Summary, and run the bundle/coherence checks before appending a session. Source-linked hypotheses track revisions and supplied observations without authorizing experiments. Plan and fix consumers treat embedded `Research Context` as committed input and the exact source as a drift check. Ultra implementation reads the active phase and records progress only in `index.md`.
+
+Respect explicit testing choices and project requirements. Recommend task-based TDD for high-risk behavior when tests are enabled and runnable. Inline work checks the same risks without creating a plan.
 
 For interactive skills, embed the portable question contract, including clarification paths. Apply it before routing in the skill generator, including URL-based Learn Mode. Tool examples do not prove availability. Preserve workflow-specific confirmations, including loop setup/cleanup and supervised QA. Use the plain-text fallback when needed, and surface unresolved required decisions to the caller in delegated runs. `aif-best-practices` is a non-interactive reference.
 

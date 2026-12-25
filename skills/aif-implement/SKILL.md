@@ -261,7 +261,7 @@ Read [usage examples](references/IMPLEMENT-COMMANDS.md) only when the user needs
 - Primary ownership in this command: task execution state and plan progress checkboxes.
 - Allowed context artifact updates: the resolved description artifact, the resolved architecture artifact, and roadmap milestone completion in the resolved roadmap artifact when implementation evidence justifies it.
 - Read-only context in this command by default: the resolved `paths.rules_file`, configured `paths.research`, and any exact research source linked from the plan entrypoint.
-- Context-gate findings should be communicated as `WARN`/`ERROR` outputs only; this does not replace the required verbose implementation logging rules below.
+- Context-gate findings should be communicated as `WARN`/`ERROR` outputs only. Keep those separate from application logging.
 
 For progress display format, blocker handling, session continuity examples, and full flow examples → see `references/IMPLEMENTATION-GUIDE.md`
 
@@ -275,10 +275,6 @@ For progress display format, blocker handling, session continuity examples, and 
 6. **PRESERVE progress** - tasks survive session boundaries
 7. **ONE task at a time** - focus on current task only
 
-## CRITICAL: Logging Requirements
+## Application logging
 
-**ALWAYS add verbose logging when implementing code.** For logging guidelines, patterns, and management requirements → read `references/LOGGING-GUIDE.md`
-
-Key rules: log function entry/exit, state changes, external calls, error context. Use structured logging, configurable log levels (LOG_LEVEL env var).
-
-**DO NOT skip logging to "keep code clean" - verbose logging is REQUIRED during implementation, but MUST be configurable.**
+Honor the selected `Logging` level (default `standard`) and project conventions. Use the existing logger only where useful. Read `references/LOGGING-GUIDE.md` for boundaries and safe fields.

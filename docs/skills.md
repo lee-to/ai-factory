@@ -129,6 +129,8 @@ Explore ideas, constraints, and trade-offs before planning:
 - Best when the problem is still fuzzy: requirements unclear, trade-offs unresolved, or you want to inspect the codebase before choosing a direction
 
 ### `/aif-plan [fast|full|ultra] <description>`
+
+With tests enabled and a runnable test boundary, planning recommends task-based TDD for business rules, money, security, parsers and API behavior. Layout, docs and configuration-only work generally use implementation-first. Handoff applies the recommendation to unspecified preferences. Explicit choices and project requirements take precedence.
 Plans implementation for a feature or task:
 ```
 /aif-plan Add user authentication with OAuth       # Uses config, otherwise asks which mode
@@ -356,6 +358,8 @@ Runs a strict iterative Reflex Loop with phase-based execution and quality gates
 - Full protocol and schemas: [Reflex Loop](loop.md), including [phase dispatch and resume](loop.md#phase-dispatch-and-resume)
 
 ### `/aif-implement`
+
+Planning and inline implementation default to `standard` logging. The saved plan controls implementation and verification. `minimal` allows WARN/ERROR only, `standard` adds key INFO events and `verbose` enables targeted DEBUG diagnostics. Reuse project logging at useful boundaries, exclude sensitive data and avoid routine instrumentation in tests and pure functions.
 Executes the plan:
 ```
 /aif-implement        # Continue from where you left off
@@ -380,7 +384,7 @@ Executes the plan:
   - Mutually exclusive with `@plan-file`, `status`, and task id
   - Skips `TaskList` / checkbox updates, does **not** create `FIX_PLAN.md` or `paths.patches` entries (use `/aif-fix` for bugs, not this flag)
   - Loads the same project context as regular mode (config, `DESCRIPTION.md`, `ARCHITECTURE.md`, rules, skill-context)
-  - Tests are written only if the description explicitly asks for them, or if existing project conventions / touched code paths clearly require them
+  - Inline changes to business logic, money, security, parsers and APIs get a focused behavioral test by default. Explicit choices and project rules take precedence. Without a harness, report a bounded reproduction or the verification gap.
   - Redirects to `/aif-plan fast <description>` when the description looks too broad for a one-shot task
   - Optional `--docs=yes|no|warn` (default: `warn`) — `yes` runs the docs checkpoint via `/aif-docs`, `no` silences the warn line, `warn` emits `WARN [docs]` only
   - Supports Handoff via `HANDOFF_TASK_ID` env var with a synthetic `- [ ] <description>` plan pushed through `handoff_push_plan`; when `HANDOFF_TASK_ID` is unset, MCP sync is skipped entirely
@@ -433,10 +437,10 @@ Bug fix with optional plan-first mode:
 - Investigates codebase to find root cause
 - When a bug needs regression coverage, follows the Canonical Regression-First Policy before implementation: create or identify a regression check, handle no-regression-check or non-reproducible fallbacks, then preserve the same check for verification
 - The Canonical Regression-First Policy is defined in `skills/aif-fix/SKILL.md`
-- Applies fix WITH logging (`[FIX]` prefix for easy filtering)
+- Reuses the project logger where useful. Fixes need no special log prefix. Regression checks provide verification.
 - Reruns the same regression check after the fix when available, then suggests any useful extra coverage
-- Creates a **self-improvement patch** in `paths.patches` (default: `.ai-factory/patches/`) after a completed fix unless `workflow.fix_patch: false` or `--no-patch` disables it. `--patch` enables it once. The last flag wins independently for mode and patch policy; overrides are not saved. Disabling patches preserves existing patches and all verification, logging, Handoff, and cleanup steps.
-- User-facing fix summaries use `language.ui`; `FIX_PLAN.md` and patch artifacts use `language.artifacts` while preserving `[FIX]`, commands, paths, identifiers, raw errors, and patch tags according to `language.technical_terms`
+- Creates a **self-improvement patch** in `paths.patches` (default: `.ai-factory/patches/`) after a completed fix unless `workflow.fix_patch: false` or `--no-patch` disables it. `--patch` enables it once. The last flag wins independently for mode and patch policy; overrides are not saved. Disabling patches preserves existing patches and all verification, applicable logging, Handoff, and cleanup steps.
+- User-facing fix summaries use `language.ui`; `FIX_PLAN.md` and patch artifacts use `language.artifacts` while preserving existing log prefixes, commands, paths, identifiers, raw errors, and patch tags according to `language.technical_terms`
 
 **Plan-first mode** — for complex bugs or when you want to review the approach:
 ```
