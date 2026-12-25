@@ -530,6 +530,8 @@ Checks only rules compliance for staged changes, working-tree changes, or a prov
 
 ### `/aif-review [PR number or URL] [+check]` — code review with read-only context gates
 
+Review checks new suppressions and weakened tests for lost protection. Repeat passes verify previous fixes when evidence is available. A new Critical requires a concrete trigger and blocking impact, regardless of iteration.
+
 Add `+coupling` to opt into the [architectural coupling methodology](../skills/aif-review/references/COUPLING-REVIEW.md),
 for example `/aif-review 123 +coupling +check`. It connects a concrete producer,
 shared knowledge/contract and consumer, explains change propagation, and compares
@@ -554,9 +556,9 @@ In PR mode, the review and validator share one source package bound to full base
 
 The finding stage is **coverage-first**: it reports uncertain and low-severity findings instead of pre-filtering them. Severity picks the section by impact, and confidence is carried separately as a `(confidence: low)` / `(confidence: medium)` marker on the item text.
 
-A marker never reaches the published gate: a review that produced at least one marker runs the `+check` validation automatically, even when the flag was not given. Each marked finding is either confirmed — returned without the marker and counted as an ordinary finding of its section, so a confirmed critical is a blocker and drives `fail` — or refuted and dropped.
+A marker never reaches the published gate as an established blocker. A review with confidence markers runs the `+check` validation automatically when the runtime can enforce the validator’s read-only allowlist. After successful validation the gate uses the filtered findings. A confirmed Critical blocks merging, and refuted findings are dropped.
 
-The `aif-gate-result` block is computed from the post-validation findings, so it never encodes an unverified potential blocker (`warn` plus `suggested_next.command: null`).
+When automatic validation lacks an available validator with an enforced read-only allowlist, dispatch nothing and compute the gate from the original draft. Keep confidence markers in the human report and warn that the findings are unverified. Marked Suggestions contribute `warn` without a blocker. Each marked Critical counts toward `review-validation-failed`. Preserve established blockers and context gates. With no blockers use `/aif-commit`.
 
 If the pass fails to resolve a marker — a contract-violating or malformed validator response for that item, or a whole-dispatch failure while markers are present — the gate reports the failure itself rather than a verdict: `status: fail`, `blocking: true`, a `review-validation-failed` blocker, the unresolved findings excluded from `blockers`, and `suggested_next.command: null` with a reason to re-run `/aif-review +check`; a `WARN [+check]` line names the cause.
 
@@ -567,8 +569,6 @@ Severity definitions and the promotion/demotion rules live in `skills/aif-review
 The `aif-gate-result` block is rebuilt **after** filtering — from the surviving findings merged with the unchanged context-gate result, so a failing context gate keeps `status` at `fail` even when no Critical Issues remain; `suggested_next` is recomputed (`/aif-commit` when no blockers remain; otherwise `/aif-fix`, or the failing gate's own command — `/aif-rules`, `/aif-architecture`, `/aif-roadmap` — when a single context gate is the sole blocker).
 
 If the validator call fails entirely the unfiltered review is kept and a single `WARN [+check]` line is appended above the `aif-gate-result` block (which always stays last); a marker-free review then keeps its pre-validation gate, a review with markers publishes the `review-validation-failed` gate described above.
-
-A run that markers made automatic takes that same failure path when `review-validator` is not installed or its runtime does not enforce the tool allowlist (Codex), rather than falling back to a weaker boundary — the prompt carries the reviewed diff verbatim, and an unflagged run must not let the reviewed content reach a wider tool set than the review itself had.
 
 ### `/aif-commit` — conventional commit with read-only context gates
 

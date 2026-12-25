@@ -46,7 +46,7 @@ Rules:
 - `affected_files` is a predictable top-level array of files the gate actually evaluated or cited. It is not limited to blocker files. Use `[]` when no files apply.
 - `suggested_next.command` and `suggested_next.reason` are required keys. `reason` is a short string or `null` when no rationale is available.
 - `suggested_next.command` is selected from the global allowlist: `/aif-fix`, `/aif-rules`, `/aif-architecture`, `/aif-roadmap`, `/aif-commit`, or `null`. Individual gates may document narrower subsets.
-- `null` means only that no allowlisted command fits the current state. It carries no verdict of its own: whether the run may proceed is decided by `status` and `blocking` alone, and orchestrators read those, never the command. `/aif-review` does **not** use `null` to encode an unresolved finding: a review that produced `(confidence: low)` / `(confidence: medium)` markers runs its validation pass before the gate is computed, so a published block only ever reports states schema v1 can express — a confirmed critical is an ordinary blocker, a refuted one is gone. When that validation fails, the review reports the failure as a `fail` gate with a `review-validation-failed` blocker; `null` appears there because the recovery (re-running `/aif-review +check`) is not an allowlisted command, and the reason says so.
+- `null` means only that no allowlisted command fits the current state. It carries no verdict of its own: whether the run may proceed is decided by `status` and `blocking` alone, and orchestrators read those, never the command. `/aif-review` does **not** use `null` to encode an unresolved finding: a review that produced `(confidence: low)` / `(confidence: medium)` markers checks validator capabilities before computing the gate, so a published block only ever reports states schema v1 can express — a confirmed critical is an ordinary blocker, a refuted one is gone. When that validation fails, the review reports the failure as a `fail` gate with a `review-validation-failed` blocker; `null` appears there because the recovery (re-running `/aif-review +check`) is not an allowlisted command, and the reason says so.
 
 ## Status Examples
 
@@ -111,6 +111,8 @@ Fail:
 ## Compatibility
 
 Manual workflows continue to read the human Markdown summaries. Existing `WARN`, `ERROR`, `PASS`, and `FAIL` labels can remain in those summaries when they are useful for people.
+
+When automatic validation lacks an available validator with an enforced read-only allowlist, dispatch nothing. Keep confidence markers in the human report and warn that the findings are unverified. Marked Suggestions contribute `warn` without a blocker. Each marked Critical counts toward `review-validation-failed`. Preserve established blockers and context gates. With no blockers use `/aif-commit`.
 
 The machine contract is only the final fenced JSON block in actual gate output. Orchestrators should ignore earlier Markdown headings, bullets, and examples.
 
