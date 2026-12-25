@@ -971,7 +971,7 @@ assert_contains "$BOUNDED_PROJECT_DIR/.claude/skills/aif-improve/SKILL.md" "runt
 assert_not_contains "$BOUNDED_PROJECT_DIR/.claude/skills/aif-improve/SKILL.md" "<!-- drift -->" "bounded helper update must heal local drift in injected improve skill copies"
 assert_exists "$BOUNDED_PROJECT_DIR/.codex/agents/bounded-plan-polisher.toml" "bounded helper update must restore the Codex plan-polisher helper"
 assert_contains "$BOUNDED_PROJECT_DIR/.codex/agents/bounded-plan-polisher.toml" "Bounded one-shot worker" "bounded helper update must restore the current Codex helper contract"
-assert_contains "$BOUNDED_PROJECT_DIR/.codex/agents/bounded-plan-polisher.toml" 'model = "gpt-5.4-mini"' "bounded helper update must restore the bounded mini model"
+assert_contains "$BOUNDED_PROJECT_DIR/.codex/agents/bounded-plan-polisher.toml" 'model = "gpt-6-luna"' "bounded helper update must restore the configured Luna model"
 assert_contains "$BOUNDED_PROJECT_DIR/.codex/agents/bounded-plan-polisher.toml" 'model_reasoning_effort = "medium"' "bounded helper update must restore the canonical reasoning key"
 assert_contains "$BOUNDED_PROJECT_DIR/.codex/agents/bounded-plan-polisher.toml" 'sandbox_mode = "read-only"' "bounded helper update must restore the read-only sandbox mode"
 assert_contains "$BOUNDED_PROJECT_DIR/.codex/agents/bounded-plan-polisher.toml" "advisory only" "bounded helper update must restore the advisory-only contract"

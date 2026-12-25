@@ -30,7 +30,7 @@ EOF
   cat > "$extension_dir/agent-files/codex/bounded-plan-polisher.toml" <<'EOF'
 name = "bounded_plan_polisher"
 description = "Bounded one-shot worker for plan refinement checks."
-model = "gpt-5.4-mini"
+model = "gpt-6-luna"
 model_reasoning_effort = "medium"
 sandbox_mode = "read-only"
 developer_instructions = """
