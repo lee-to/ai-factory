@@ -1528,6 +1528,44 @@ export async function updateSkills(
       continue;
     }
 
+    // Clean up legacy directory layouts when a skill migrates to a flat workflow (e.g. KiloCode aif-roadmap).
+    const sourceSkillDir = path.join(getSkillsDir(), skillName);
+    const resolvedPaths = resolveSkillPaths(projectDir, agentInstallation.skillsDir, agentInstallation.id, skillName, sourceSkillDir);
+    if (resolvedPaths.flat && (!decision.install || installedSet.has(skillName))) {
+      const legacyDir = path.join(projectDir, agentInstallation.skillsDir, skillName);
+      try {
+        ensureTargetWithinRoot(path.join(projectDir, agentInstallation.skillsDir), legacyDir, {
+          rootLabel: 'Skills directory',
+          targetLabel: 'Legacy skill directory',
+          rootDescription: 'skills directory',
+        });
+        const stat = await fs.lstat(legacyDir).catch((error: NodeJS.ErrnoException) => {
+          if (error.code === 'ENOENT') return null;
+          throw error;
+        });
+        if (stat && stat.isDirectory() && !stat.isSymbolicLink()) {
+          const previousState = previousManaged[skillName];
+          const legacyHash = await hashManagedDirectory(legacyDir);
+          if (previousState?.installedHash && legacyHash === previousState.installedHash) {
+            logSkillTarget('[FIX] migrate:remove-legacy-flat-skill-dir', {
+              runtime: agentInstallation.id,
+              skill: skillName,
+              legacyDir,
+            });
+            await removeDirectory(legacyDir);
+          } else {
+            console.warn(`Warning: Preserving modified or untracked legacy skill directory "${legacyDir}" after flat workflow migration.`);
+          }
+        }
+      } catch (migrationError) {
+        logSkillTarget('[FIX] migrate:skip-legacy-flat-skill-dir', {
+          runtime: agentInstallation.id,
+          skill: skillName,
+          reason: (migrationError as Error).message,
+        });
+      }
+    }
+
     if (decision.install) {
       entries.push({
         skill: skillName,

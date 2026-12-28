@@ -34,9 +34,8 @@ import {
   isUnmodifiedPackageWorkflow,
   isUnmodifiedPackageReference,
   getPackageReferencePath,
-  matchesRuleTemplate,
   isManagedGuardrails,
-  getConventionsRuleContent,
+  isKnownConventionsTemplate,
 } from '../../core/transformers/antigravity.js';
 import { resolveSkillTargets, createSkillRenderContext } from '../../core/skill-targets.js';
 import { prepareSkillTargets, recoverSkillMigration, withSkillProjectLock } from '../../core/skills-migration.js';
@@ -631,7 +630,7 @@ async function upgradeLocked(): Promise<void> {
               if (entry.name === 'aif-guardrails.md') {
                 matches = isManagedGuardrails(content);
               } else if (entry.name === 'aif-conventions.md') {
-                matches = matchesRuleTemplate(content, getConventionsRuleContent());
+                matches = isKnownConventionsTemplate(content);
               }
             }
             if (matches) {

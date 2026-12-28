@@ -1,6 +1,6 @@
 import fs from 'fs-extra';
 import path from 'path';
-import { createHash } from 'crypto';
+import { createHash, randomBytes } from 'crypto';
 import { fileURLToPath } from 'url';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -54,9 +54,31 @@ export async function readJsonFile<T>(filePath: string): Promise<T | null> {
   }
 }
 
-export async function writeJsonFile(filePath: string, data: unknown): Promise<void> {
+/**
+ * Write via a sibling temp file + rename so readers never observe a truncated file.
+ * The temp file inherits the destination's permission bits when it already exists.
+ */
+async function writeFileAtomic(filePath: string, content: string): Promise<void> {
   await fs.ensureDir(path.dirname(filePath));
-  await fs.writeFile(filePath, JSON.stringify(data, null, 2) + '\n', 'utf-8');
+  // Rename would replace a symlink/hardlinked destination instead of writing through it.
+  const destStat = await fs.lstat(filePath).catch(() => null);
+  if (destStat?.isSymbolicLink() || (destStat !== null && destStat.nlink > 1)) {
+    await fs.writeFile(filePath, content, 'utf-8');
+    return;
+  }
+  const tmpPath = `${filePath}.${process.pid}.${randomBytes(6).toString('hex')}.tmp`;
+  try {
+    await fs.writeFile(tmpPath, content, 'utf-8');
+    if (destStat) await fs.chmod(tmpPath, destStat.mode);
+    await fs.rename(tmpPath, filePath);
+  } catch (error) {
+    await fs.remove(tmpPath).catch(() => {});
+    throw error;
+  }
+}
+
+export async function writeJsonFile(filePath: string, data: unknown): Promise<void> {
+  await writeFileAtomic(filePath, JSON.stringify(data, null, 2) + '\n');
 }
 
 export async function readTextFile(filePath: string): Promise<string | null> {
@@ -86,9 +108,27 @@ export async function listDirectories(dirPath: string): Promise<string[]> {
   }
 }
 
+/** Render `absPath` relative to `projectDir` with forward slashes (portable report paths). */
+export function normalizeRelPath(projectDir: string, absPath: string): string {
+  return path.relative(projectDir, absPath).replaceAll('\\', '/');
+}
+
+/**
+ * Determine whether `candidate` stays inside `parent` without `..` prefix false positives
+ * (a sibling named `..foo` is not an escape). Both arguments are compared lexically; callers
+ * that must follow symlinks canonicalize the paths first.
+ * `path.relative` compares case-insensitively on Windows, so a mixed-case root is not an escape.
+ */
+export function isPathInside(parent: string, candidate: string): boolean {
+  const relative = path.relative(parent, candidate);
+  if (relative === '') return true;
+  if (path.isAbsolute(relative)) return false;
+  const firstSegment = relative.split(/[\\/]/)[0];
+  return firstSegment !== '..';
+}
+
 export async function writeTextFile(filePath: string, content: string): Promise<void> {
-  await fs.ensureDir(path.dirname(filePath));
-  await fs.writeFile(filePath, content, 'utf-8');
+  await writeFileAtomic(filePath, content);
 }
 
 export interface ListFilesOptions {

@@ -4,6 +4,7 @@ import { AntigravityTransformer } from './transformers/antigravity.js';
 import { CodexTransformer } from './transformers/codex.js';
 import { QwenTransformer } from './transformers/qwen.js';
 import { ZCodeTransformer } from './transformers/zcode.js';
+import { findFrontmatterRange } from '../utils/frontmatter.js';
 
 export interface TransformResult {
   targetDir: string;
@@ -51,6 +52,7 @@ export const WORKFLOW_SKILLS = new Set([
   'aif-improve',
   'aif-plan',
   'aif-plan-overview',
+  'aif-roadmap',
   'aif-roadmap-next',
   'aif-rules-check',
   'aif-skills-audit',
@@ -63,16 +65,23 @@ export function sanitizeName(name: string): string {
 }
 
 export function extractFrontmatterName(content: string): string | null {
-  const match = content.match(/^name:\s*(.+)$/m);
+  const range = findFrontmatterRange(content);
+  if (!range) return null;
+  const match = content.slice(range.yamlStart, range.yamlEnd).match(/^name:\s*(.+)$/m);
   return match ? match[1].trim() : null;
 }
 
 export function replaceFrontmatterName(content: string, newName: string): string {
-  return content.replace(/^name:\s*.+$/m, `name: ${newName}`);
+  const range = findFrontmatterRange(content);
+  if (!range) return content;
+  const yaml = content.slice(range.yamlStart, range.yamlEnd);
+  const replaced = yaml.replace(/^name:\s*.+$/m, () => `name: ${newName}`);
+  return `${content.slice(0, range.yamlStart)}${replaced}${content.slice(range.yamlEnd)}`;
 }
 
 export function removeFrontmatter(content: string): string {
-  return content.replace(/^---\n[\s\S]*?\n---\n?/, '');
+  const range = findFrontmatterRange(content);
+  return range ? content.slice(range.bodyStart) : content;
 }
 
 const INVOCATION_PATTERN = /(^|[^A-Za-z0-9_.~\/}-])\/(aif(?:-[a-z0-9-]+)?)/g;
