@@ -170,6 +170,27 @@ or config. See [Command defaults](config-reference.md#command-defaults).
 If the description comes from a research Active Summary, keep the resolved mode
 (including configured ultra) without asking for the mode again.
 
+**Non-interactive prompts** — there is no `--no-ask` flag. A leading mode token
+or `workflow.plan_mode` removes the mode question, and stating the optional
+preferences in the request removes the Step 1.3 questions because an answer
+already given in the session is not asked again. Declaring non-interactive
+explicitly makes every optional preference fall back to its default and turns
+remaining required decisions into reported blockers:
+
+```
+/aif-plan full-stay Add OAuth login.
+Non-interactive: do not ask questions. Defaults: tests yes, standard logging,
+docs yes, incremental commits, implementation-first, no roadmap linkage.
+Do not invent scope for unresolved required decisions; report them as blockers.
+```
+
+`full-stay` also skips the branch question. `HANDOFF_MODE=1` is the formal
+switch (autonomous Handoff agent: no `AskUserQuestion`, `ask` mode falls back to
+fast, `blocked_external` outcome), but it enables Handoff branch and MCP
+semantics. Required approvals and material scope choices still block in every
+mode; see [Questions Across Runtimes](#questions-across-runtimes) and
+[command defaults](config-reference.md#command-defaults).
+
 All modes explore your codebase for patterns, create tasks with dependencies,
 and include commit checkpoints for 5+ tasks. In ultra, `index.md` is the only
 task-progress source; phase files own implementation detail, not checkboxes.
