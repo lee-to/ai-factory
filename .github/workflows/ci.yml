@@ -10,20 +10,25 @@ permissions:
   contents: read
 
 jobs:
-  swarm-paths:
+  cross-platform:
     runs-on: windows-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
       - run: npm ci
+      - name: Build
+        run: npm run build
       - name: Swarm path and creation checks on Windows
         run: node scripts/test-swarm-paths.mjs
+      - name: Specification regression tests on Windows
+        run: npm run test:spec:only
 
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -42,11 +47,17 @@ jobs:
       - name: Core regression tests
         run: node scripts/test-codex-skill-targets.mjs --group=core
 
+      - name: Specification regression tests
+        run: npm run test:spec:only
+
       - name: Lint
         run: npm run lint
 
+      - name: Roadmap skill router tests
+        run: npm run test:roadmap-skill
+
       - name: Validate skills
-        run: npm test
+        run: npm run test:skills:only
 
       - name: Init smoke tests
         run: npm run test:init

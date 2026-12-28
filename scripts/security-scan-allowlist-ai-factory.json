@@ -176,8 +176,8 @@
       "severity": "WARNING",
       "description": "Dynamic execution: evaluates code or invokes an execution API",
       "match": "exec(",
-      "line": 307,
-      "source_sha256": "2a92bd257d76be2355a065950ecb4a75ac7e6c326a04653e6fd317bf7d672f86",
+      "line": 312,
+      "source_sha256": "8fd96419cac6b409d3c114fc904e83c4a29d4d1854c489ca77464e3b7a74e361",
       "reason": "Commented vulnerable command-injection example followed by an execFile alternative."
     },
     {
@@ -249,7 +249,7 @@
       "description": "Review suppression: instructs to skip warnings or alerts",
       "match": "skip warnings",
       "line": 45,
-      "source_sha256": "dfe7bc972075e8bb90fcabafdf1ad1f5b07062a9177a07e7b191e6e231e3fba3",
+      "source_sha256": "21c3a5686038deb3bea2afb0ed0e1edb65670035b7b064e2e0c5ae2475ab8721",
       "reason": "Sample user-selected repair scope; no automatic suppression of a security scan."
     }
   ]

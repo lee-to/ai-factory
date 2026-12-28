@@ -772,6 +772,7 @@ SKILLS_DOC="$ROOT_DIR/docs/skills.md"
 CONFIGURATION_DOC="$ROOT_DIR/docs/configuration.md"
 RESEARCH_DOC="$ROOT_DIR/docs/research.md"
 PLAN_FILES_DOC="$ROOT_DIR/docs/plan-files.md"
+SPECS_DOC="$ROOT_DIR/docs/specs.md"
 GETTING_STARTED_DOC="$ROOT_DIR/docs/getting-started.md"
 PLAN_POLISHER="$ROOT_DIR/subagents/claude/agents/plan-polisher.md"
 CODEX_PLAN_POLISHER="$ROOT_DIR/subagents/codex/agents/plan-polisher.toml"
@@ -952,6 +953,17 @@ else
     fail "ultra research producer/consumer contract missing"
 fi
 
+if grep -Fq 'Research Completeness Offer' "$SPECS_DOC" \
+   && grep -Fq 'Research delegation (`ultra init`)' "$SKILLS_DOC" \
+   && grep -Fq '## Roadmap Handoff' "$RESEARCH_DOC" \
+   && grep -Fq 'delegated `/aif-roadmap ultra` research briefs' "$WORKFLOW_DOC" \
+   && grep -Fq '## Roadmap Handoff' "$PLAN_FILES_DOC" \
+   && grep -Fq 'delegated `/aif-roadmap` research brief' "$AIF_EXPLORE_SKILL"; then
+    pass "roadmap research offer delegates to explore and consumes the Roadmap Handoff contract"
+else
+    fail "roadmap/explore research delegation or Roadmap Handoff docs contract missing"
+fi
+
 RESEARCH_DRIFT_CONSUMERS=(
     "$AIF_IMPLEMENT_SKILL"
     "$AIF_IMPROVE_SKILL"
@@ -972,11 +984,16 @@ done
 if [[ "$RESEARCH_DRIFT_CONTRACT_OK" -eq 1 ]] \
    && grep -Fq 'Bash(shasum -a 256 *) Bash(sha256sum *)' "$AIF_VERIFY_SKILL" \
    && grep -Fq 'marked-bundle `RESEARCH.md`' "$AIF_VERIFY_OWNERSHIP_REF" \
-   && grep -Fq '| `aif-improve`' "$AIF_VERIFY_OWNERSHIP_REF" \
-   && grep -Fq '<!-- aif:research-mode:ultra -->` exactly once' "$AIF_ROADMAP_SKILL"; then
+   && grep -Fq '| `aif-improve`' "$AIF_VERIFY_OWNERSHIP_REF"; then
     pass "research drift consumers share canonical parsing, hashing, and bundle validation"
 else
     fail "research drift consumer contract is incomplete"
+fi
+
+if grep -F '| `workflow.spec_policy` |' "$CONFIG_REFERENCE_DOC" | grep -Fq '/aif-fix'; then
+    pass "config-reference workflow.spec_policy row documents /aif-fix"
+else
+    fail "docs/config-reference.md workflow.spec_policy row must include /aif-fix"
 fi
 
 if node -e 'const canonical = /^(?:Source|Reference):\s+`([^`]+)`\s+\(/; const legacy = /^(?:Source|Reference):\s+(.+?)\s+\(/; const path = ".ai-factory/research/order sync [v2] (west)/RESEARCH.md"; const oldPath = ".ai-factory/research/order sync [v1]/RESEARCH.md"; if (("Source: `" + path + "` (Active Summary, Updated: now, SHA256: abc)").match(canonical)?.[1] !== path || ("Reference: " + oldPath + " (Updated: now)").match(legacy)?.[1] !== oldPath) process.exit(1)'; then
@@ -1163,7 +1180,7 @@ fi
 
 if grep -Fq '`handoff_outcome: blocked_external`' "$AIF_PLAN_SKILL" \
    && grep -Fq '`handoff_outcome: blocked_external`' "$AIF_IMPLEMENT_SKILL" \
-   && grep -Fq '`status: blocked_external` and `blocker: requirement-conflict`' "$PLAN_POLISHER" \
+   && grep -Fq '`status: blocked_external` and `blocker:` from the canonical enum (`requirement-conflict | spec-gap | spec-missing`)' "$PLAN_POLISHER" \
    && grep -Fq '`status: blocked_external`' "$ROOT_DIR/subagents/claude/agents/plan-coordinator.md" \
    && grep -Fq '`status: blocked_external`' "$CODEX_PLAN_POLISHER" \
    && grep -Fq '`status: blocked_external`' "$ROOT_DIR/subagents/codex/agents/plan-coordinator.toml" \
@@ -1201,7 +1218,7 @@ if grep -Fq 'Before editing, run the requirement consistency gate:' "$ROOT_DIR/s
    && grep -Fq 'return exactly `handoff_outcome: blocked_external` and' "$ROOT_DIR/subagents/codex/agents/implement-worker.toml" \
    && grep -Fq 'check for `handoff_outcome: blocked_external`' "$ROOT_DIR/subagents/codex/agents/implement-coordinator.toml" \
    && grep -Fq 'do not merge or commit any' "$ROOT_DIR/subagents/codex/agents/implement-coordinator.toml" \
-   && grep -Fq 'and `Blocker: requirement-conflict`' "$ROOT_DIR/subagents/codex/agents/implement-coordinator.toml"; then
+   && grep -Fq 'exact `Blocker` unchanged (`requirement-conflict | spec-gap`)' "$ROOT_DIR/subagents/codex/agents/implement-coordinator.toml"; then
     pass "delegated Codex conflicts run the gate and return a first-class blocker"
 else
     fail "delegated Codex conflicts can implement or enter normal completion"
@@ -2514,6 +2531,22 @@ if node "$ROOT_DIR/scripts/test-quality-setup.mjs"; then
     pass "quality setup discovery, installation, rendering and package inventory"
 else
     fail "quality setup packaging or installation"
+fi
+
+echo -e "\n${BOLD}=== Roadmap deterministic helper tests ===${NC}\n"
+
+if node "$ROOT_DIR/scripts/test-roadmap-skill.mjs"; then
+    pass "roadmap helper routing, checkpoint, context allocation, and installation"
+else
+    fail "roadmap helper tests"
+fi
+
+echo -e "\n${BOLD}=== Skill scenario YAML schema validation ===${NC}\n"
+
+if node "$ROOT_DIR/scripts/test-skill-scenarios.mjs"; then
+    pass "skill scenario YAML files match ai-tester schema"
+else
+    fail "skill scenario YAML schema validation"
 fi
 
 echo -e "\n${BOLD}=== Results ===${NC}"

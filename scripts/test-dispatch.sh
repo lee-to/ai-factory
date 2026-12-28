@@ -82,16 +82,16 @@ EOF
 run_cli "$TMP_CASE1" dispatch plan
 
 if [ $RUN_STATUS -eq 0 ] \
-   && echo "$RUN_STDOUT" | grep -q "Cross-agent dispatch: plan" \
-   && echo "$RUN_STDOUT" | grep -q "claude-code" \
-   && echo "$RUN_STDOUT" | grep -q "opus" \
-   && echo "$RUN_STDOUT" | grep -q "Mode  : manual" \
-   && echo "$RUN_STDOUT" | grep -Fxq "Command: claude" \
-   && echo "$RUN_STDOUT" | grep -Fxq "Args:" \
-   && echo "$RUN_STDOUT" | grep -Fxq "  --model" \
-   && echo "$RUN_STDOUT" | grep -Fxq "  opus" \
-   && echo "$RUN_STDOUT" | grep -Fxq "  -p" \
-   && echo "$RUN_STDOUT" | grep -Fxq "  Run the plan phase of the aif-loop." \
+   && grep -q "Cross-agent dispatch: plan" <<< "$RUN_STDOUT" \
+   && grep -q "claude-code" <<< "$RUN_STDOUT" \
+   && grep -q "opus" <<< "$RUN_STDOUT" \
+   && grep -q "Mode  : manual" <<< "$RUN_STDOUT" \
+   && grep -Fxq "Command: claude" <<< "$RUN_STDOUT" \
+   && grep -Fxq "Args:" <<< "$RUN_STDOUT" \
+   && grep -Fxq "  --model" <<< "$RUN_STDOUT" \
+   && grep -Fxq "  opus" <<< "$RUN_STDOUT" \
+   && grep -Fxq "  -p" <<< "$RUN_STDOUT" \
+   && grep -Fxq "  Run the plan phase of the aif-loop." <<< "$RUN_STDOUT" \
    && [ -z "$RUN_STDERR" ]; then
   pass "Case 1: Manual round-trip (structured argv block, empty stderr)"
 else
@@ -161,9 +161,9 @@ EOF
 run_cli "$TMP_CASE4" dispatch frobnicate
 
 if [ $RUN_STATUS -eq 2 ] \
-   && echo "$RUN_STDERR" | grep -q "Unknown phase 'frobnicate'" \
-   && echo "$RUN_STDERR" | grep -q "implement" \
-   && echo "$RUN_STDERR" | grep -q "review" \
+   && grep -q "Unknown phase 'frobnicate'" <<< "$RUN_STDERR" \
+   && grep -q "implement" <<< "$RUN_STDERR" \
+   && grep -q "review" <<< "$RUN_STDERR" \
    && [ -z "$RUN_STDOUT" ]; then
   pass "Case 4: Unknown phase (exit 2, stderr only, lists spec-driven phases)"
 else
@@ -224,8 +224,8 @@ EOF
 run_cli "$TMP_CASE7" dispatch plan
 
 if [ $RUN_STATUS -eq 2 ] \
-   && echo "$RUN_STDERR" | grep -q "Unknown dispatch agent 'nope'" \
-   && echo "$RUN_STDERR" | grep -q "claude-code, gemini-cli, antigravity, chatgpt-cli, openrouter-cli" \
+   && grep -q "Unknown dispatch agent 'nope'" <<< "$RUN_STDERR" \
+   && grep -q "claude-code, gemini-cli, antigravity, chatgpt-cli, openrouter-cli" <<< "$RUN_STDERR" \
    && [ -z "$RUN_STDOUT" ]; then
   pass "Case 7: Unknown agent (exit 2, stderr only)"
 else
@@ -284,7 +284,7 @@ EOF
 
 run_cli "$TMP_CASE9" dispatch plan
 
-if [ $RUN_STATUS -eq 1 ] && echo "$RUN_STDERR" | grep -q "Command not found on PATH: nonexistentbinary" && [ -z "$RUN_STDOUT" ]; then
+if [ $RUN_STATUS -eq 1 ] && grep -q "Command not found on PATH: nonexistentbinary" <<< "$RUN_STDERR" && [ -z "$RUN_STDOUT" ]; then
   pass "Case 9: Auto missing binary (exit 1, stderr only)"
 else
   fail "Case 9: Auto missing binary" "Status: $RUN_STATUS, Stdout: $RUN_STDOUT, Stderr: $RUN_STDERR"
@@ -310,7 +310,7 @@ EOF
 
 run_cli "$TMP_CASE10" dispatch plan --prompt "do the plan" --print
 
-if [ $RUN_STATUS -eq 0 ] && echo "$RUN_STDOUT" | grep -q "Cross-agent dispatch" && [ ! -f "$TMP_CASE10/argv.log" ]; then
+if [ $RUN_STATUS -eq 0 ] && grep -q "Cross-agent dispatch" <<< "$RUN_STDOUT" && [ ! -f "$TMP_CASE10/argv.log" ]; then
   pass "Case 10: --print under auto prints manual block without spawning"
 else
   fail "Case 10: --print under auto" "Status: $RUN_STATUS, Stdout: $RUN_STDOUT"
@@ -336,7 +336,7 @@ EOF
 
 run_cli "$TMP_CASE11" dispatch plan
 
-if [ $RUN_STATUS -eq 1 ] && echo "$RUN_STDERR" | grep -q "Dispatch timed out after 800 ms"; then
+if [ $RUN_STATUS -eq 1 ] && grep -q "Dispatch timed out after 800 ms" <<< "$RUN_STDERR"; then
   pass "Case 11: Auto timeout kills child and reports the cap"
 else
   fail "Case 11: Auto timeout" "Status: $RUN_STATUS, Stderr: $RUN_STDERR"
@@ -357,7 +357,7 @@ EOF
 
 run_cli "$TMP_CASE12" dispatch implement
 
-if [ $RUN_STATUS -eq 0 ] && echo "$RUN_STDOUT" | grep -q "Cross-agent dispatch: implement" && echo "$RUN_STDOUT" | grep -Fxq "  Implement the current plan."; then
+if [ $RUN_STATUS -eq 0 ] && grep -q "Cross-agent dispatch: implement" <<< "$RUN_STDOUT" && grep -Fxq "  Implement the current plan." <<< "$RUN_STDOUT"; then
   pass "Case 12: spec-driven phase 'implement' resolves with default prompt"
 else
   fail "Case 12: implement phase" "Status: $RUN_STATUS, Stdout: $RUN_STDOUT"
@@ -378,7 +378,7 @@ EOF
 
 run_cli "$TMP_CASE13" dispatch review
 
-if [ $RUN_STATUS -eq 0 ] && echo "$RUN_STDOUT" | grep -q "Cross-agent dispatch: review" && echo "$RUN_STDOUT" | grep -q "sonnet"; then
+if [ $RUN_STATUS -eq 0 ] && grep -q "Cross-agent dispatch: review" <<< "$RUN_STDOUT" && grep -q "sonnet" <<< "$RUN_STDOUT"; then
   pass "Case 13: spec-driven phase 'review' resolves"
 else
   fail "Case 13: review phase" "Status: $RUN_STATUS, Stdout: $RUN_STDOUT"

@@ -162,6 +162,23 @@ else
 fi
 assert_json "$STRICT_OUTPUT" 'result.status === "fail" && result.findings.every(f => f.level === "warn")' "strict warnings report fail status"
 
+# Invalid YAML frontmatter -> fail, non-zero; the artifact must not silently disappear.
+INVALID_YAML_PROJECT="$TMPDIR/invalid-yaml"
+mkdir -p "$INVALID_YAML_PROJECT/.ai-factory"
+write_artifact "$INVALID_YAML_PROJECT/.ai-factory/broken.md" '---
+id: spec-broken
+title: Auth: login flow
+depends_on: [missing-artifact]
+---
+# Broken'
+INVALID_YAML_OUTPUT="$TMPDIR/invalid-yaml.json"
+if run_audit "$INVALID_YAML_PROJECT" "$INVALID_YAML_OUTPUT" .ai-factory; then
+    fail "invalid YAML frontmatter should exit non-zero"
+else
+    pass "invalid YAML frontmatter exits non-zero"
+fi
+assert_json "$INVALID_YAML_OUTPUT" 'result.status === "fail" && result.findings.some(f => f.level === "fail" && f.message.includes("not a valid YAML mapping"))' "invalid YAML frontmatter reports fail finding"
+
 # Dependency cycle -> fail, non-zero.
 CYCLE_PROJECT="$TMPDIR/cycle"
 mkdir -p "$CYCLE_PROJECT/.ai-factory"
@@ -276,6 +293,14 @@ else
     pass "explicit qa target with bad artifact exits non-zero"
 fi
 assert_json "$EXPLICIT_ROOT_QA_OUTPUT" 'result.status === "fail" && result.artifacts === 1 && result.findings.some(f => f.file === "qa/branch/case.md" && f.message.includes("spec-missing"))' "explicit qa target is scanned"
+
+# Human output strips ANSI/control escape sequences from artifact paths/ids/messages.
+ANSI_HUMAN_OUTPUT=$(cd "$VALID_PROJECT" && NO_COLOR=1 node "$ROOT_DIR/dist/cli/index.js" audit-artifacts $'bad\x1b[31m-path.md' 2>&1) || true
+if echo "$ANSI_HUMAN_OUTPUT" | grep -q $'\x1b'; then
+    fail "human audit-artifacts output must strip raw ANSI escape characters"
+else
+    pass "human audit-artifacts output strips terminal control characters"
+fi
 
 echo -e "\n${BOLD}Total:${NC} $((PASSED + FAILED)), ${GREEN}Passed:${NC} $PASSED, ${RED}Failed:${NC} $FAILED"
 

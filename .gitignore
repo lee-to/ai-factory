@@ -39,6 +39,7 @@ coverage/
 .ai-factory/
 .ai-factory.json
 .codex/
+.zcode/
 .mcp.json
 
 # Keep fixture context closed except for the reviewed A06 inputs.
