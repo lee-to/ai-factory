@@ -120,7 +120,7 @@ The machine contract is only the final fenced JSON block in actual gate output. 
 
 ## Ownership
 
-Quality gates remain read-only for context artifacts by default. If a gate finds stale architecture, roadmap, or rules context, it should suggest the owner command instead of editing the artifact directly.
+Quality gates remain read-only for context artifacts by default. If a gate finds stale architecture, roadmap, specs (`paths.specs`), or rules context, it should suggest the owner command instead of editing the artifact directly. When a failure requires spec updates (`spec-gap`, `spec-missing`, or blocking `spec-drift`), gates route `suggested_next.command` to `"/aif-roadmap"` and explain `/aif-roadmap ultra` in `suggested_next.reason` and the Markdown summary.
 
 Exceptions stay with existing command contracts. For example, `/aif-security-checklist ignore <item>` may write the configured security ignored-item artifact, but normal security audit findings are report output.
 

@@ -1,4 +1,4 @@
-[← Getting Started](getting-started.md) · [Back to README](../README.md) · [Research →](research.md)
+[← Getting Started](getting-started.md) · [Back to README](../README.md) · [Domain Specifications →](specs.md)
 
 # Development Workflow
 
@@ -251,10 +251,10 @@ Ownership is command-scoped to avoid conflicting writers:
 |-------------------------------------------|-----------------------------------------------------------------------------------------------|-----------------------------------------------------------|
 | `/aif`                                    | `.ai-factory/DESCRIPTION.md`, setup `AGENTS.md`                                               | invokes `/aif-architecture` for architecture file         |
 | `/aif-architecture`                       | `paths.architecture` (default: `.ai-factory/ARCHITECTURE.md`)                                 | may update architecture pointer in DESCRIPTION/AGENTS     |
-| `/aif-roadmap`                            | `paths.roadmap` (default: `.ai-factory/ROADMAP.md`)                                           | `/aif-implement` may mark completed milestones            |
+| `/aif-roadmap`                            | `paths.roadmap` (all modes); `paths.specs/*` (`00-overview.md`, `<NN>-<context>.md` in `ultra` mode) | `regular` creates/checks `ROADMAP.md` (and `/aif-implement` may mark completed milestones); `ultra` builds Domain-Driven specs (`paths.specs/*`) and sequences `ROADMAP.md` from them (specs stay read-only downstream); may delegate research to `/aif-explore` and reads returned bundles (including `## Roadmap Handoff`) |
 | `/aif-rules`                              | `paths.rules_file` (default: `.ai-factory/RULES.md`), `paths.rules/<area>.md`, `rules.<area>` | top-level axioms plus area-rule files and registration    |
 | `/aif-plan`                               | `paths.plan`, full `paths.plans/<id>.md`, ultra `paths.plans/<id>/`                            | `/aif-improve` refines existing plans/bundles             |
-| `/aif-explore`                            | regular `paths.research`; ultra `<parent>/research/<english-slug>/`                            | ultra always has `INDEX.md` + `RESEARCH.md`; supporting files are conditional |
+| `/aif-explore`                            | regular `paths.research`; ultra `<parent>/research/<english-slug>/`                            | ultra always has `INDEX.md` + `RESEARCH.md`; supporting files and `## Roadmap Handoff` (for `/aif-roadmap` briefs) are conditional |
 | `/aif-reference`                          | `paths.references/*`, `paths.references/INDEX.md`                                             | knowledge references from external sources                |
 | `/aif-distillation`                       | current agent skills directory by default, or `--path <directory>` as an output root (`<root>/<skill-name>/`, or prefixed child dirs in `--split` mode) | distilled skills from explicit source material            |
 | `/aif-fix`                                | `paths.fix_plan`, `paths.patches/*.md`                                                        | bug-fix learning loop artifacts                           |
@@ -297,6 +297,10 @@ Ultra mode, selected explicitly or through `workflow.explore_mode: ultra`,
 persists an English-slug topic bundle. A leading `regular` overrides the default.
 Ultra always writes a manifest `INDEX.md` and plan-compatible `RESEARCH.md`, then adds C4 views, ADRs,
 or a dependency graph only when evidence crosses their inclusion thresholds.
+It also accepts delegated `/aif-roadmap ultra` research briefs as explicit ultra
+requests and writes the selected bundle; when a roadmap handoff is requested,
+`RESEARCH.md` gains an optional `## Roadmap Handoff` section before `## Sessions`
+with evidence-backed spec-preparation headings (or `N/A — <reason>`).
 
 Ultra additionally checks that Active Summary claims have self-contained bundle
 support and material supporting conclusions are reflected back into the summary.
@@ -318,15 +322,23 @@ for cards, provenance, and revision-bound results.
 
 Reliability-gate mode for evidence-backed answers. Use it when the task is already clear but the answer must be strictly verified: high-stakes requests, version-sensitive facts, current-state questions, or any prompt that says "no assumptions". Unlike `/aif-explore`, it is not for brainstorming or open-ended trade-off mapping; it either answers from evidence with `Confidence: 100/100` or stops with `INSUFFICIENT INFORMATION` and tells you what is missing.
 
-### `/aif-roadmap [check | vision]` — strategic planning
+### `/aif-roadmap [regular|ultra|init|context|promote|update|supersede|accept|roadmap-sync|spec-check|audit|status|check|vision]` — strategic planning & ultra specs
 
 ```
-/aif-roadmap                              # Create or update roadmap
-/aif-roadmap SaaS for project management  # Create from vision
-/aif-roadmap check                        # Auto-scan: find completed milestones
+/aif-roadmap                              # Create or update roadmap (uses config, default regular)
+/aif-roadmap SaaS for project management  # Create roadmap from vision
+/aif-roadmap check                        # Auto-scan: find completed milestones in ROADMAP.md
+/aif-roadmap ultra                        # Build modular Domain-Driven specs + sequenced ROADMAP.md
+/aif-roadmap context billing              # Add/deepen bounded context (auto-routed once 00-overview.md exists)
+/aif-roadmap promote                      # Promote [Backlog] items to active scope and sync ROADMAP.md
+/aif-roadmap accept billing               # Confirm draft → accepted lifecycle after review (owner approval)
+/aif-roadmap roadmap-sync                 # Idempotently rebuild ROADMAP.md ordering from specs, preserving [x] history
+/aif-roadmap spec-check                   # Audit EARS/GWT consistency and SHA256 drift (also `ultra check` / `audit`)
+/aif-roadmap update billing --dry-run      # Preview planned spec writes and ROADMAP.md diff without modifying files
+/aif-roadmap supersede billing            # Retire a context/rule in favor of its replacement, preserving history
 ```
 
-High-level project planning. Creates `paths.roadmap` (default: `.ai-factory/ROADMAP.md`) — a strategic checklist of major milestones (not granular tasks). Use `check` to automatically scan the codebase and mark milestones that appear done. `/aif-implement` also checks the roadmap after completing all tasks.
+High-level project planning. Creates `paths.roadmap` (default: `.ai-factory/ROADMAP.md`) — a strategic checklist of major milestones (not granular tasks). In `regular` mode (when `paths.specs` exists), `/aif-roadmap` aligns milestones with `[MVP]` capabilities, `[Backlog + extension point]` seams, cross-context dependencies, and `[Out of Scope]` exclusions. In `ultra` mode (or when `workflow.roadmap_mode: ultra`, or automatically for spec subcommands `context`/`promote`/`update`/`supersede`/`spec-check`/`audit`/`accept`/`roadmap-sync`/`status` once active `00-overview.md` exists), `/aif-roadmap` authors modular specifications under `paths.specs/` and sequences `ROADMAP.md` from them; see [Domain Specifications](specs.md). During `ultra init`, it asks whether research is needed for completeness, generates 3–5 tailored research prompt variants from `$ARGUMENTS`, the audit context, and the system profile, lets the user add custom prompts (refined for the research task with confirmation to use the refined version or keep their original wording), lets the user select 1 to all variants, and delegates each to `/aif-explore ultra`; returned active bundles are read including their optional `## Roadmap Handoff`, with consumed links (or an `N/A` reason) recorded in `00-overview.md` `Research Sources` and cross-bundle conflicts surfaced to the user. `--dry-run` previews planned `/aif-explore` calls and writes, and `HANDOFF_MODE=1`/subagent runs return unresolved research offer or generated candidate variants as blockers. Writing ultra modes accept `--dry-run` to preview the exact file writes and roadmap diff; `accept` requires explicit owner approval, and `roadmap-sync` is idempotent and preserves `[x]` history. Without active specs, `update` and keyword-led free text (`audit logging ...`) fall back to regular roadmap updating (pre-ultra behavior), while a lone spec keyword reports that no active specs exist; `check` with extra tokens and no-argument ultra subcommands followed by free text return a confirmation blocker rather than silently ignoring the text. Use `check` to automatically scan the codebase and mark milestones that appear done (or `/aif-roadmap regular <change>` to update a regular roadmap without colliding with ultra `update`). `/aif-implement` also checks the roadmap after completing all tasks.
 
 ### `/aif-plan [fast|full|ultra] <description>` — plan the work
 
@@ -379,10 +391,15 @@ Ultra discovery uses the exact untranslated
 change bundle recognition.
 
 All modes preserve an explicit `Original Request`; research-backed plans commit
-a revisioned `Research Context`. Ultra additionally requires exact paths and
+a revisioned `Research Context`, and active `paths.specs` plans commit
+`## Spec Context` (`Status`, normalized `SHA256`, `In-Scope Requirements`,
+`Extension Points Reserved`, `Deferred (Backlog)`, `Excluded (Out of Scope)`,
+`Overridden Global Requirements`). When `paths.specs` is active or `workflow.spec_policy: required`,
+the No-Silent-Assumptions Gate blocks missing/ambiguous product rules or unaccepted `draft` specs (`ERROR [spec-gap]`;
+`blocked_external` in `HANDOFF_MODE=1`). Ultra additionally requires exact paths and
 symbols, ordered edits, contracts, errors/logging, test policy, acceptance
 criteria, verification, and bundle-integrity checks so a smaller model does not
-have to reconstruct architecture. See [Plan Files](plan-files.md).
+have to reconstruct architecture. See [Plan Files](plan-files.md) and [Domain Specifications](specs.md).
 
 Full and ultra plans also capture commit strategy (`incremental`,
 `incremental-at-end`, or `single-commit`) and development methodology
@@ -414,8 +431,8 @@ fast plan, then fix plan.
 Ultra refinement reads and updates `index.md` plus all
 linked phase files as one bundle, preserves task progress in the index, and
 reruns link/task/dependency integrity checks. `Original Request` stays verbatim;
-revisioned Research Context remains committed scope and drift produces
-`WARN [research-drift]`. `--list` is read-only.
+revisioned `Research Context` and `## Spec Context` remain committed scope and live-file
+drift produces `WARN [research-drift]` / `WARN [spec-drift]`. `--list` is read-only.
 
 Optional `+check` asks one fresh-context `review-validator` to check proposed
 refinements. Claude Code enforces a `Read`, `Glob`, `Grep` allowlist, so
@@ -503,7 +520,7 @@ explicit plan file or ultra directory, branch/single named full or ultra
 artifact, fast plan, then fix-plan redirect. For ultra, it reads the complete
 phase file before executing a task and updates progress only in `index.md`.
 
-`Original Request` supplies original scope; committed Research Context supplies
+`Original Request` supplies original scope; committed `Research Context` and `## Spec Context` supply
 revisioned requirements. `--list` is read-only. Docs policy remains
 `Docs: yes` → mandatory `/aif-docs` checkpoint; `no`/unset → `WARN [docs]`.
 
@@ -524,7 +541,7 @@ When executing through the Claude top-level `implement-coordinator`, the quality
 
 Optional step after `/aif-implement`. Goes through every task in the plan and verifies the code actually implements it.
 
-If the plan contains `Original Request`, `/aif-verify` uses it as original scope context while the task list and committed Research Context remain the executable verification inputs. If the plan references `RESEARCH.md`, `/aif-verify` verifies against the embedded Research Context and checks the exact legacy or bundled source only for revision drift.
+If the plan contains `Original Request`, `/aif-verify` uses it as original scope context while the task list, committed `## Spec Context`, and committed `Research Context` remain the executable verification inputs. When `paths.specs` is active or linked, `/aif-verify` runs a read-only **Spec Gate** (Spec Traceability Matrix, extension-point hooks, NFR/pagination checks, `[Out of Scope]` leakage, and `WARN [spec-drift]`). If the plan references `RESEARCH.md`, `/aif-verify` verifies against the embedded Research Context and checks the exact legacy or bundled source only for revision drift.
 
 Checks build, tests, lint, looks for leftover TODOs, undocumented env vars, and plan-vs-code drift. If gaps are found, it first suggests `/aif-fix <issue summary>` (recommended). If verification is clean, it suggests `/aif-security-checklist` and `/aif-review`. Use `--strict` before merging to the configured base branch.
 
@@ -679,6 +696,7 @@ For full details on all skills including utility commands (`/aif-docs`, `/aif-do
 
 ## See Also
 
+- [Domain-Driven Specifications](specs.md) — interactive domain-driven specification methodology, EARS/GWT format, and spec traceability
 - [Research and System Analysis](research.md) — adaptive ultra research bundles
 - [Core Skills](skills.md) — detailed reference for all workflow and utility skills
 - [Plan Files](plan-files.md) — how plan artifacts are stored and managed
