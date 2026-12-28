@@ -77,7 +77,7 @@ Continuing from Task #4: Implement JWT generation
 Session 1:
   /aif-plan full Add user authentication
   → Creates branch: feature/user-authentication (if enabled)
-  → Asks about tests (No), logging (Verbose)
+  → Asks about tests (No), logging (Standard)
   → Creates 6 tasks
   → Saves plan to: <configured plans dir>/feature-user-authentication.md
   → /aif-implement starts

@@ -148,6 +148,16 @@ assert.equal(
 );
 console.log('pass: sequential allocation ignores numbered non-ultra directories');
 
+const planner = read('skills/aif-plan/SKILL.md');
+const inline = read('skills/aif-implement/references/IMPLEMENT-INLINE.md');
+assert.match(planner, /HANDOFF_MODE=1` use the recommendation for unspecified preferences/);
+assert.match(planner, /tests enabled and a runnable test boundary, recommend `tdd` with `task-based`/);
+assert.match(planner, /With tests disabled, omit test tasks and TDD granularity/);
+assert.match(inline, /Before editing, honor explicit testing choices/);
+assert.match(inline, /smallest focused behavioral test by default/);
+assert.match(inline, /Report the actual check, outcome and any unverified behavior/);
+assert.doesNotMatch(inline, /prefer NO tests/);
+
 const ultraReference = read('skills/aif-plan/references/ULTRA-FORMAT.md');
 const canonicalIndex = extractIndexTemplate(ultraReference);
 assert.equal(isUltraIndex(canonicalIndex), true, 'canonical ultra index must contain the marker exactly once');

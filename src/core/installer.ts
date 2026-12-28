@@ -1250,6 +1250,11 @@ async function removeSkillsByName(
     }
   }
 
+  if (removed.length > 0) {
+    // Derived artifacts such as ZCode command stubs follow the removed skill directories.
+    await transformer.postRemove?.(projectDir, removed);
+  }
+
   return removed;
 }
 
@@ -1508,6 +1513,12 @@ export async function updateSkills(
       renderContext: options.renderContext,
     })
     : [];
+
+  // Runtime artifacts can change even when all selected skills are current.
+  if (!newSkillsToInstall.length && !skillsToInstall.length) {
+    const runtime = options.renderContext?.transformerAgentId ?? agentInstallation.id;
+    await getTransformer(runtime).refreshWithoutInstall?.(projectDir);
+  }
 
   const installedSet = new Set(installedBaseSkills);
 

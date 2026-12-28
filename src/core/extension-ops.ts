@@ -29,6 +29,7 @@ import { configureExtensionMcpServers, removeExtensionMcpServers, validateMcpTem
 import { copyDirectory, ensureDir, fileExists, readJsonFile, removeDirectory } from '../utils/fs.js';
 import { applyExtensionToolPermissions, captureToolPermissionBases, removeExtensionToolPermissions, restoreToolPermissionBases } from './tool-permissions.js';
 import { logSkillTarget, resolveSkillTargets } from './skill-targets.js';
+import { getTransformer } from './transformer.js';
 import { captureSharedSkillRollback, collectSkillOwners, prepareSkillTargets, withSkillProjectLock } from './skills-migration.js';
 
 export interface ExtensionAssetInstallResult {
@@ -85,6 +86,16 @@ export async function installSkillsForAllAgents(
   }
 }
 
+/**
+ * Rebuild what runtimes derive from the installed skill set, such as ZCode command stubs.
+ * Extension skills are installed without installSkills(), so nothing else does this for them.
+ */
+async function reconcileDerivedSkillArtifacts(projectDir: string, agents: AgentInstallation[]): Promise<void> {
+  for (const group of await resolveSkillTargets(projectDir, agents, { select: false })) {
+    await getTransformer(group.context.transformerAgentId ?? group.targets[0].id).reconcile?.(projectDir);
+  }
+}
+
 export async function composeInstalledExtensionSkills(
   projectDir: string, config: AiFactoryConfig, options: {
     installReplacements?: boolean;
@@ -94,33 +105,38 @@ export async function composeInstalledExtensionSkills(
   const installed = await loadAllExtensions(projectDir, (config.extensions ?? []).map(extension => extension.name));
   await collectSkillOwners(installed);
   const groups = await resolveSkillTargets(projectDir, config.agents, { select: false });
-  for (const { dir, manifest } of installed) {
-    const replaced = new Set(config.extensions?.find(extension => extension.name === manifest.name)?.replacedSkills ?? []);
-    const replacementPaths = options.installReplacements === false ? []
-      : Object.entries(manifest.replaces ?? {}).filter(([, name]) => replaced.has(name)).map(([relative]) => relative);
-    if (options.installReplacements === false && replaced.size) {
-      logSkillTarget('[FIX:155] compose:retain-installed-replacements', { extension: manifest.name, skills: [...replaced] });
-    }
-    for (const group of groups) {
-      const completed = options.customSkillInstalls?.get(manifest.name);
-      const customPaths = (manifest.skills ?? []).filter(relative => !manifest.replaces?.[relative]);
-      const pendingCustomPaths = customPaths.filter(relative => !group.targets.every(target => completed?.get(target.id)?.includes(path.basename(relative))));
-      if (pendingCustomPaths.length < customPaths.length) {
-        logSkillTarget('[FIX:155] compose:retain-installed-custom-skills', { extension: manifest.name, target: group.skillsDir, skipped: customPaths.length - pendingCustomPaths.length });
-      }
-      const paths = [...replacementPaths, ...pendingCustomPaths];
-      if (!paths.length) continue;
-      const agent = { ...config.agents.find(candidate => candidate.id === group.targets[0].id)!, skillsDir: group.skillsDir };
-      const results = await installExtensionSkills(projectDir, agent, dir, paths, manifest.replaces, group.context);
-      if (results.length !== paths.length) throw new Error(`Incomplete installed skill composition for extension "${manifest.name}" at "${group.skillsDir}".`);
-    }
-  }
   let injections = 0;
-  for (const group of await resolveSkillTargets(projectDir, config.agents, { select: false })) {
-    const agent = { ...config.agents.find(candidate => candidate.id === group.targets[0].id)!, skillsDir: group.skillsDir };
-    injections += await applyExtensionInjections(projectDir, agent, config.extensions ?? []);
+  try {
+    for (const { dir, manifest } of installed) {
+      const replaced = new Set(config.extensions?.find(extension => extension.name === manifest.name)?.replacedSkills ?? []);
+      const replacementPaths = options.installReplacements === false ? []
+        : Object.entries(manifest.replaces ?? {}).filter(([, name]) => replaced.has(name)).map(([relative]) => relative);
+      if (options.installReplacements === false && replaced.size) {
+        logSkillTarget('[FIX:155] compose:retain-installed-replacements', { extension: manifest.name, skills: [...replaced] });
+      }
+      for (const group of groups) {
+        const completed = options.customSkillInstalls?.get(manifest.name);
+        const customPaths = (manifest.skills ?? []).filter(relative => !manifest.replaces?.[relative]);
+        const pendingCustomPaths = customPaths.filter(relative => !group.targets.every(target => completed?.get(target.id)?.includes(path.basename(relative))));
+        if (pendingCustomPaths.length < customPaths.length) {
+          logSkillTarget('[FIX:155] compose:retain-installed-custom-skills', { extension: manifest.name, target: group.skillsDir, skipped: customPaths.length - pendingCustomPaths.length });
+        }
+        const paths = [...replacementPaths, ...pendingCustomPaths];
+        if (!paths.length) continue;
+        const agent = { ...config.agents.find(candidate => candidate.id === group.targets[0].id)!, skillsDir: group.skillsDir };
+        const results = await installExtensionSkills(projectDir, agent, dir, paths, manifest.replaces, group.context);
+        if (results.length !== paths.length) throw new Error(`Incomplete installed skill composition for extension "${manifest.name}" at "${group.skillsDir}".`);
+      }
+    }
+    for (const group of await resolveSkillTargets(projectDir, config.agents, { select: false })) {
+      const agent = { ...config.agents.find(candidate => candidate.id === group.targets[0].id)!, skillsDir: group.skillsDir };
+      injections += await applyExtensionInjections(projectDir, agent, config.extensions ?? []);
+    }
+    await applyExtensionToolPermissions(projectDir, config.agents, installed.map(extension => extension.manifest));
+  } finally {
+    // Runs also when a composition stops part-way: it reflects the skills on disk as they are now.
+    await reconcileDerivedSkillArtifacts(projectDir, config.agents);
   }
-  await applyExtensionToolPermissions(projectDir, config.agents, installed.map(extension => extension.manifest));
   return injections;
 }
 
@@ -825,6 +841,9 @@ async function commitResolvedExtensionLocked(
       ...extensions.filter(extension => extension.name !== manifest.name),
       { name: manifest.name, source, version: manifest.version, replacedSkills: assetInstall.replacedSkills },
     ]);
+    // Extension skills never pass through installSkills(), so runtimes that derive
+    // artifacts from the skill set (ZCode command stubs) rebuild them here.
+    await reconcileDerivedSkillArtifacts(projectDir, config.agents);
   } catch (error) {
     const partialAssetInstall = error instanceof ExtensionAssetInstallError
       ? error.partialResult
@@ -842,6 +861,13 @@ async function commitResolvedExtensionLocked(
     } catch (rollbackError) {
       discardBackup = false;
       throw new Error(`Extension rollback failed: ${(rollbackError as Error).message}. Preserve backup ${backupDir ?? '(none)'}. Original error: ${(error as Error).message}`);
+    }
+    // The skill set is back to what it was before the attempt. Derived artifacts follow it
+    // only after the rollback itself succeeded, so a failure here is not a rollback failure.
+    try {
+      await reconcileDerivedSkillArtifacts(projectDir, config.agents);
+    } catch (reconcileError) {
+      log('warn', `Could not rebuild skill-derived artifacts after rollback: ${(reconcileError as Error).message}`);
     }
     throw error;
   } finally {

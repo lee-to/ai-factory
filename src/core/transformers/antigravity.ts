@@ -1,6 +1,7 @@
 import type { AgentTransformer, TransformResult } from '../transformer.js';
 import { removeFrontmatter, replaceFrontmatterName } from '../transformer.js';
 import { processTemplate, type TemplateVars } from '../template.js';
+import { logSkillTarget, physicalProjectPath } from '../skill-targets.js';
 import chalk from 'chalk';
 import path from 'path';
 import fs from 'fs-extra';
@@ -283,8 +284,7 @@ export function matchesRuleTemplate(existing: string, template: string): boolean
   return existing.replace(/\r\n/g, '\n').trim() === template.replace(/\r\n/g, '\n').trim();
 }
 
-export function getGuardrailsRuleContent(_projectDir?: string): string {
-  return `---
+const GUARDRAILS_2_24 = `---
 trigger: always_on
 ---
 
@@ -320,6 +320,50 @@ trigger: always_on
 - Never commit secrets, tokens, or credentials
 - Never force-push to main/master branches
 - Always create feature branches for new work
+`;
+
+export function isManagedGuardrails(content: string): boolean {
+  return [getGuardrailsRuleContent(), GUARDRAILS_2_24, LEGACY_GUARDRAILS_CONTENT]
+    .some(template => matchesRuleTemplate(content, template));
+}
+
+export function getGuardrailsRuleContent(_projectDir?: string): string {
+  return `---
+trigger: always_on
+---
+
+# AI Factory Guardrails
+
+## Project Conventions
+
+- Follow existing code style and patterns in the project
+- Use conventional commits format for all commit messages
+- Always check for existing implementations before creating new ones
+- Prefer editing existing files over creating new ones
+- Run tests after making changes when test infrastructure exists
+
+## Language Conventions
+
+- Write implementation plans (\`PLAN.md\`), architectural specifications, and generated artifacts in the language configured by \`language.artifacts\` in \`.ai-factory/config.yaml\` (defaulting to English if unspecified). Keep code, variable names, identifiers, and technical syntax in English.
+- Follow configured project language preferences (\`language.ui\` in \`.ai-factory/config.yaml\`) for user communication and task logs.
+
+## Skill Usage
+
+- Use \`/aif-explore\` to think through ideas before planning — no implementation, just exploration
+- Use \`/aif-warmup\` to load project context at session start or before a fork
+- Use \`/aif-plan\` for new features — creates a plan and tasks
+- Use \`/aif-fix\` for bug fixes — analyzes, fixes, suggests tests
+- Use \`/aif-implement\` to execute plans step by step
+- Use \`/aif-verify\` to verify implementation against plan
+- Use \`/aif-rules-check\` for a standalone project rules gate
+- Use \`/aif-review\` before merging — checks code quality
+- Use \`/aif-commit\` for commits — follows conventional commits
+
+## Safety
+
+- Never commit secrets, tokens, or credentials
+- Never force-push to main/master branches
+- Follow /aif-plan branch policy. Never create a branch in fast mode, outside a Git worktree, with git.enabled: false or git.create_branches: false, or when Handoff already prepared the branch.
 `;
 }
 
@@ -386,6 +430,17 @@ export class AntigravityTransformer implements AgentTransformer {
     };
   }
 
+  async refreshWithoutInstall(projectDir: string): Promise<void> {
+    const relative = '.agents/rules/aif-guardrails.md';
+    const file = await physicalProjectPath(projectDir, relative, { preserveCase: true });
+    if (file !== path.join(await fs.realpath(projectDir), relative)) return;
+    const content = await readTextFile(file);
+    if (content && isManagedGuardrails(content) && !matchesRuleTemplate(content, getGuardrailsRuleContent())) {
+      logSkillTarget('antigravity:refresh-guardrails', { file: relative });
+      await writeTextFile(file, getGuardrailsRuleContent());
+    }
+  }
+
   async postInstall(projectDir: string): Promise<void> {
     const rulesDir = path.join(projectDir, '.agents', 'rules');
 
@@ -397,7 +452,7 @@ export class AntigravityTransformer implements AgentTransformer {
 
     if (await fileExists(guardrailsPath)) {
       const existing = await readTextFile(guardrailsPath);
-      if (existing && !matchesRuleTemplate(existing, guardrailsContent) && !matchesRuleTemplate(existing, LEGACY_GUARDRAILS_CONTENT)) {
+      if (existing && !isManagedGuardrails(existing)) {
         console.log(chalk.yellow('  [antigravity] Preserved modified rule: aif-guardrails.md'));
       } else {
         await writeTextFile(guardrailsPath, guardrailsContent);
@@ -430,11 +485,7 @@ export class AntigravityTransformer implements AgentTransformer {
 
     if (await fileExists(modernGuardrailsPath)) {
       const content = await readTextFile(modernGuardrailsPath);
-      if (
-        content !== null &&
-        (matchesRuleTemplate(content, getGuardrailsRuleContent(projectDir)) ||
-          matchesRuleTemplate(content, LEGACY_GUARDRAILS_CONTENT))
-      ) {
+      if (content !== null && isManagedGuardrails(content)) {
         await removeFile(modernGuardrailsPath);
       } else {
         console.log(chalk.yellow(`  [antigravity] Preserving modified rule: ${path.join(configDir, 'rules', 'aif-guardrails.md')}`));
@@ -527,9 +578,7 @@ export class AntigravityTransformer implements AgentTransformer {
           let matches = false;
           if (content !== null) {
             if (ruleFile === 'aif-guardrails.md') {
-              matches =
-                matchesRuleTemplate(content, getGuardrailsRuleContent(projectDir)) ||
-                matchesRuleTemplate(content, LEGACY_GUARDRAILS_CONTENT);
+              matches = isManagedGuardrails(content);
             } else if (ruleFile === 'aif-conventions.md') {
               matches = matchesRuleTemplate(content, getConventionsRuleContent());
             }

@@ -78,7 +78,7 @@ Note: The caller (plan-coordinator) handles status sync (`planning` → `plan_re
 Default decisions when the caller did not specify them:
 - mode: `full`
 - tests: **infer from project** — if the project already has a test suite (e.g. `tests/`, `__tests__/`, `*.test.*`, `*.spec.*`, test config files), default to `yes`; otherwise `no`
-- logging: verbose
+- logging: standard (preserve an existing plan selection)
 - docs: **infer from project** — if the project already has documentation infrastructure (e.g. `docs/`, `README.md` with structured sections, docstring conventions), default to `yes`; otherwise `no`
 - roadmap linkage: skip unless explicitly requested
 

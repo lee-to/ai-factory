@@ -13,5 +13,5 @@
 **Files modified:**
 - path/to/file.ts (line X)
 
-**Logging added:** Yes, prefix `[FIX]`
+**Logging:** [safe diagnostic changes or "unchanged"]
 ```

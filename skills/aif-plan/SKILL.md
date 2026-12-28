@@ -68,7 +68,7 @@ Bash: printenv HANDOFF_BRANCH_NAME || true
 
 The Handoff coordinator already manages status transitions and DB writes directly. Do NOT call MCP tools (`handoff_sync_status`, `handoff_push_plan`). Instead:
 
-- **No interactive questions:** Do not use `AskUserQuestion` — use sensible defaults (verbose logging, yes to tests, yes to docs, skip roadmap linkage unless the user already selected exact milestones).
+- **No interactive questions:** Do not use `AskUserQuestion` — use sensible defaults (standard logging, yes to tests, yes to docs, skip roadmap linkage unless the user already selected exact milestones).
 - **Mode default:** Resolve explicit mode → valid `workflow.plan_mode` → `fast`. The `ask` default falls back to `fast` in non-interactive Handoff mode; never ask a mode question there. Resolve config in Step 0 before applying this fallback.
 - **Plan annotation (MANDATORY):** If `HANDOFF_TASK_ID` is non-empty, you MUST insert `<!-- handoff:task:<HANDOFF_TASK_ID> -->` as the very first line of the plan entrypoint (`index.md` for ultra; the plan file otherwise), before the title. This annotation links the plan to its Handoff task for bidirectional sync. **Omitting this annotation when HANDOFF_TASK_ID is set is a bug — verify before completing.**
 
@@ -121,6 +121,8 @@ Preserve the `<!-- handoff:task:<id> -->` annotation on the first line when rewr
 - **Git:** `git.enabled`, `git.base_branch`, `git.create_branches`, and `git.branch_prefix`
 - **Workflow:** `workflow.plan_id_format` — controls the full/ultra plan identifier shape. Allowed values: `slug` (default), `timestamp`, `uuid`, `sequential`. Only `slug` and `sequential` are active; `timestamp` and `uuid` are **reserved** and currently behave like `slug` (with an `INFO` log). The `sequential` value writes a full plan as `<NNNN>_<plan_file_stem>.md` and an ultra bundle as `<NNNN>_<plan_file_stem>/index.md` (see Step 1.2 for the canonical stem and algorithm). Treat any unknown value as `slug` and emit `WARN [aif-plan] unknown workflow.plan_id_format=<value>; falling back to slug`.
 - **Workflow:** `workflow.plan_structure` (default: `classic`) — controls the commit layout of new plans. Allowed values are `classic` and `task-based`. If absent, use `classic`; if the value has the wrong type or is unknown, emit `WARN [config] invalid workflow.plan_structure; falling back to classic` and use `classic`. Saved plans remain authoritative during implementation.
+
+If `rules.base` is omitted or config is absent, load `.ai-factory/rules/base.md` when present. An explicit `rules.base` replaces this default even if its target is missing. Apply registered area rules over base rules over `paths.rules_file`.
 
 If config.yaml doesn't exist, use defaults:
 
@@ -500,7 +502,12 @@ Logging: `INFO [aif-plan] resolved plan artifact: <path> (mode=<mode>, full_stay
 
 ### Step 1.3: Ask About Preferences
 
-**IMPORTANT: Always ask the user before proceeding:**
+**Methodology recommendation.** Respect explicit choices and project rules. In interactive mode recommend one option and ask the applicable questions below. In `HANDOFF_MODE=1` use the recommendation for unspecified preferences without prompting. Record the rationale and one plan-wide selection in the existing Settings format.
+
+- With tests enabled and a runnable test boundary, recommend `tdd` with `task-based` granularity for changes to business rules, money, authorization, security, parsers or API behavior. Start with a failing behavioral example, make it pass, then refactor. For an API change include a contract check.
+- For layout, documentation or configuration only, recommend `implementation-first` and a focused visual, build or config check. Assess behavior first (a permissions config can change authorization). Avoid artificial unit tests.
+- Use `implementation-first` as the fallback. With tests disabled, omit test tasks and TDD granularity. Keep `feature-based` available for a phase-wide test batch. Flag conflicting requirements before planning dependent work.
+- For a bug report point to the existing `/aif-fix` regression-first policy. Do not start implementation from planning.
 
 ```
 AskUserQuestion: Before we start, a few questions:
@@ -510,8 +517,8 @@ AskUserQuestion: Before we start, a few questions:
    b. No, skip tests
 
 2. Logging level for implementation:
-   a. Verbose (recommended) - detailed DEBUG logs for development
-   b. Standard - INFO level, key events only
+   a. Verbose - targeted DEBUG diagnostics
+   b. Standard (default) - key events and failures
    c. Minimal - only WARN/ERROR
 
 3. Documentation policy after implementation?
@@ -523,8 +530,8 @@ AskUserQuestion: Before we start, a few questions:
    b. Incremental at end - all commits created after implementation completes
    c. Single commit at end - one commit after all implementation
 
-5. Development methodology?
-   a. Implementation-first (default)
+5. Development methodology? (only when tests are enabled)
+   a. Implementation-first
    b. Test-driven development (TDD)
 
 [If TDD selected, ask conditional follow-up:]
@@ -539,11 +546,7 @@ AskUserQuestion: Before we start, a few questions:
 8. Any specific requirements or constraints?
 ```
 
-**Default to verbose logging.** AI-generated code benefits greatly from extensive logging because:
-
-- Subtle bugs are common and hard to trace without logs
-- Users can always remove logs later
-- Missing logs during development wastes debugging time
+**Default to standard logging.** Honor the selected level and project conventions. Preserve mandatory audit events. Specify useful diagnostic events at service, I/O or error boundaries only where needed. Reuse the project logger and its level controls. Never plan raw payload, credential or personal data logging. Omit logging work for tests, pure functions, cryptographic primitives and hot loops by default.
 
 Store all preferences — they will be used in the plan entrypoint and passed to `/aif-implement`.
 
@@ -556,7 +559,7 @@ Store all preferences — they will be used in the plan entrypoint and passed to
   - This affects whether commits are interspersed with implementation or grouped at the end
 
 - **Development methodology**: Controls the order of implementation and testing
-  - `implementation-first`: Traditional approach where implementation comes before tests (default)
+  - `implementation-first`: Traditional approach where implementation comes before tests (fallback)
   - `tdd`: Test-driven development where tests are written before implementation
   - When TDD is selected, a follow-up question asks about TDD granularity
 
@@ -946,12 +949,7 @@ When `Development methodology: tdd` is selected:
    - Test tasks: Explicitly state "Write failing test for X"
    - Implementation tasks: Reference the specific test they need to pass
    - Refactoring tasks: Emphasize "keep all tests passing"
-   - Include logging requirements for each task type
-
-4. **TDD logging requirements**:
-   - Test tasks: Log test creation, test execution failures
-   - Implementation tasks: Log implementation progress, test validation
-   - Refactoring tasks: Log refactoring changes, test validation after refactoring
+   - Use the test runner for test results. Specify logging only at relevant application boundaries.
 
 **Commit Task Generation Implementation:**
 
@@ -1216,12 +1214,10 @@ Every `TaskCreate` item MUST include:
 
 - Clear deliverable and expected behavior
 - File paths to change/create
-- Logging requirements (what to log, where, and levels)
+- Logging requirements where applicable (safe fields, boundary and level)
 - Dependency notes when applicable
 - Requirement source anchors and applicable behavior combinations when the
   Requirements Reconciliation Gate applies
-
-**Never create tasks without logging instructions.**
 
 Use canonical examples in `references/TASK-FORMAT.md`:
 

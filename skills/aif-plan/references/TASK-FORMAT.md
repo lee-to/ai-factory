@@ -155,13 +155,8 @@ TaskCreate:
     - Returns JWT token on success
     - Returns 401 on invalid credentials
 
-    LOGGING REQUIREMENTS:
-    - Log function entry with request context
-    - Log validation result (pass/fail with reasons)
-    - Log external service calls and responses
-    - Log any errors with full context
-    - Use format: [ServiceName.method] message {data}
-    - Use log levels (DEBUG/INFO/WARN/ERROR)
+    Log authentication service failures through the existing logger using
+    a safe error code. Exclude credentials, request bodies and tokens.
 
     Files: src/api/auth/login.ts, src/services/auth.ts
 
@@ -174,14 +169,10 @@ TaskCreate:
 
 ## Logging Requirements Checklist
 
-Every task description should specify:
-- What to log: inputs, outputs, state changes, errors
-- Where to log: key checkpoints and external boundaries
-- Levels: DEBUG for verbose flow, INFO for major events, ERROR for failures
-- Control: environment-driven (`LOG_LEVEL` or `DEBUG`)
-- Safety: production log level can be reduced without code edits
-
-Never create tasks without logging instructions.
+- Include logging only for useful events at service, I/O or error boundaries.
+- Respect the plan level and existing project controls. Use WARN/ERROR only for minimal.
+- Allowlist safe fields. Never log raw inputs, outputs, secrets or personal data.
+- Leave tests, pure functions and hot paths free of routine instrumentation.
 
 ## TDD Task Pattern Examples
 
@@ -195,12 +186,6 @@ TaskCreate:
     - Tests failed login with invalid credentials
     - Tests edge cases (empty email, missing password)
 
-    LOGGING REQUIREMENTS:
-    - Log test file creation
-    - Log test execution results
-    - Use format: [aif-plan.tdd] message {data}
-    - Use log levels: INFO for test creation, DEBUG for test details
-
     Files: tests/auth/login.test.ts
   activeForm: "Writing failing unit test for user login"
 
@@ -212,12 +197,6 @@ TaskCreate:
     - Handle valid credentials
     - Handle invalid credentials with appropriate error response
     - Ensure test from previous task passes
-
-    LOGGING REQUIREMENTS:
-    - Log implementation progress
-    - Log test validation
-    - Use format: [aif-plan.tdd] message {data}
-    - Use log levels: INFO for progress, DEBUG for validation
 
     Files: src/services/auth.ts
   activeForm: "Implementing user login"
@@ -234,12 +213,6 @@ TaskCreate:
     - Test password validation
     - Test session management
 
-    LOGGING REQUIREMENTS:
-    - Log test file creation
-    - Log test suite composition
-    - Use format: [aif-plan.tdd] message {data}
-    - Use log levels: INFO for test creation, DEBUG for test details
-
     Files: tests/auth/user-auth.test.ts
   activeForm: "Writing failing unit tests for user authentication"
 
@@ -251,12 +224,6 @@ TaskCreate:
     - Implement user registration
     - Implement password validation
     - Implement session management
-
-    LOGGING REQUIREMENTS:
-    - Log implementation progress
-    - Log test validation
-    - Use format: [aif-plan.tdd] message {data}
-    - Use log levels: INFO for progress, DEBUG for validation
 
     Files: src/services/auth.ts, src/middleware/auth.ts
   activeForm: "Implementing user authentication"

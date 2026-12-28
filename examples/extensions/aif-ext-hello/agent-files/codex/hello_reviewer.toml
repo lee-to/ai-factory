@@ -1,6 +1,6 @@
 name = "hello_reviewer"
 description = "Review the hello extension example for manifest, runtime, and agent-file consistency."
-model = "gpt-5.4-mini"
+model = "gpt-6-luna"
 model_reasoning_effort = "medium"
 sandbox_mode = "read-only"
 developer_instructions = """

@@ -56,6 +56,20 @@ export function prepareCheck(input) {
   // remain in the review but never enter the squashed-diff validator request.
   review.items.sort((a, b) => Number(a.section === 'suggestion') - Number(b.section === 'suggestion'));
   const items = review.items.filter(item => item.validate !== false);
+  assert(input.automatic === undefined || typeof input.automatic === 'boolean', 'Invalid automatic flag');
+  if (input.automatic) {
+    assert(items.some(item => marked(item.text)), 'Automatic validation requires a marked finding');
+    if (!input.validator.available || !input.validator.read_only_enforced) {
+      const reason = input.validator.available ? 'validator tool boundary not enforced' : 'validator agent unavailable';
+      debug(`automatic validation skipped: ${reason}`);
+      return {
+        workflow_version: WORKFLOW_VERSION, review, source: input.source,
+        ...(lenses.length ? { lenses } : {}),
+        task: null, automatic_skip: reason,
+      };
+    }
+  }
+
   const values = {
     PROJECT_CONTEXT: input.project_context,
     REVIEWED_DIFF: input.diff,
@@ -212,7 +226,10 @@ export function finishCheck({ prepared, result, freshness }) {
   const failed = prepared.task && (result?.outcome !== 'success' || !text.trim());
   let contractFailures = 0;
   let itemWarnings = false;
-  if (failed) {
+  const skipped = Boolean(prepared.automatic_skip && !prepared.task);
+  if (skipped) {
+    warnings.push(`WARN [+check]: automatic validation skipped (${prepared.automatic_skip}), marked findings remain unverified`);
+  } else if (failed) {
     const reason = result?.outcome === 'success' ? typeof result.text === 'string' ? 'empty response' : 'malformed response' : result?.outcome ?? 'unavailable';
     warnings.push(`WARN [+check]: validator failed (${reason}), all items kept as-is`);
   } else if (prepared.task) {
@@ -255,8 +272,9 @@ export function finishCheck({ prepared, result, freshness }) {
       return [item];
     });
   }
-  const validationFailures = review.items.filter(item => marked(item.text)).length + contractFailures;
-  const gate = projectGate(review, uncertainty, failed || itemWarnings ? null : counters, validationFailures, warnings);
+  const validationFailures = review.items.filter(item =>
+    marked(item.text) && (!skipped || item.section === 'critical')).length + contractFailures;
+  const gate = projectGate(review, uncertainty, failed || skipped || itemWarnings ? null : counters, validationFailures, warnings);
   const sections = [review.summary ?? '## Code Review'];
   for (const [section, title] of [['critical', 'Critical Issues'], ['suggestion', 'Suggestions']]) {
     sections.push(`### ${title}\n${review.items.filter(item => item.section === section).map(item => `- ${item.text}`).join('\n') || 'None.'}`);
@@ -268,11 +286,11 @@ export function finishCheck({ prepared, result, freshness }) {
   if (prepared.source.mode === 'pr') {
     sections.push(renderReviewSources(prepared.source, freshness));
   }
-  if (!failed && !itemWarnings) sections.push(`Filtered: ${counters.hidden} hidden, ${counters.adjusted} adjusted, ${counters.reclassified} reclassified by +check`);
+  if (!failed && !skipped && !itemWarnings) sections.push(`Filtered: ${counters.hidden} hidden, ${counters.adjusted} adjusted, ${counters.reclassified} reclassified by +check`);
   sections.push(...warnings);
   sections.push('```aif-gate-result\n' + JSON.stringify(gate, null, 2) + '\n```');
   debug(`finished with ${gate.status}; ${warnings.length} warnings`);
-  return { output: sections.join('\n\n'), gate, review, warnings, counters: failed ? null : counters };
+  return { output: sections.join('\n\n'), gate, review, warnings, counters: failed || skipped ? null : counters };
 }
 
 // The transport is supplied by the host. It must return explicit error outcomes;

@@ -14,6 +14,8 @@ Run once per project. Sets up context files that all workflow skills depend on.
 
 During `/aif`, the initial `.ai-factory/config.yaml` is created from the commented template, and setup reruns refresh only the managed keys so manual comments and unrelated customizations survive.
 
+`/aif-architecture` classifies the repository (`Greenfield` vs. `Existing codebase`, including framework starter scaffolding) and resolves required architectural decisions before writing `paths.architecture`: base pattern (`layers`, `structured`, `explicit`, `microservices`), structural variant, alignment policy (`--policy=adapt|strict` when discrepancies exist), and action organization style (`--style=subfolders|unified` for non-Layered patterns). In interactive runs it prompts for missing required decisions; in non-interactive runs it returns `BLOCKED` rather than guessing defaults. Under `Adapt`, the generated guide fits the existing directory structure; under `Strict`, it prescribes the canonical target layout with logical legacy quarantine and migration guidance.
+
 For local quality tooling, use [`/aif-quality-setup`](skills.md#aif-quality-setup-auditsetupenhance-paths).
 It detects the current stack and existing checks, explains suitable options, then
 configures the user's selection. Audit is read-only; setup supports JS/TS, PHP,
@@ -109,7 +111,7 @@ Optional conventions step: use `/aif-rules` to append or refine project-wide axi
                         │                                        │                  │                              │
                         │       fast → no branch, PLAN.md        │                  │          Bug fixes           │
                         │    full → git branch, plans/<br>.md    │                  │        Optional plan         │
-                        └────────────────────────────────────────┘                  │         With logging         │
+                        └────────────────────────────────────────┘                  │         Verify the fix       │
                                              │                                      └──────────────────────────────┘
                                              │                                                      │
                                              │                                                      │
@@ -242,6 +244,8 @@ QA check results are bound to the tested commit plus worktree digest, or to a ma
 
 ## Artifact Ownership and Context Gates
 
+Planning, implementation, fixes, verification and rules checks share the base rules fallback. If `rules.base` is omitted or config is absent, load `.ai-factory/rules/base.md` when present. An explicit `rules.base` replaces this default even if its target is missing. Apply registered area rules over base rules over `paths.rules_file`.
+
 Ownership is command-scoped to avoid conflicting writers:
 
 | Command                                   | Primary artifact ownership                                                                    | Notes                                                     |
@@ -326,6 +330,8 @@ Reliability-gate mode for evidence-backed answers. Use it when the task is alrea
 High-level project planning. Creates `paths.roadmap` (default: `.ai-factory/ROADMAP.md`) — a strategic checklist of major milestones (not granular tasks). Use `check` to automatically scan the codebase and mark milestones that appear done. `/aif-implement` also checks the roadmap after completing all tasks.
 
 ### `/aif-plan [fast|full|full-stay|ultra] <description>` — plan the work
+
+With tests enabled and a runnable test boundary, planning recommends task-based TDD for business rules, money, security, parsers and API behavior. Layout, docs and configuration-only work generally use implementation-first. Handoff applies the recommendation to unspecified preferences. Explicit choices and project requirements take precedence. Inline `/aif-implement --without-plan` also checks high-risk behavior with a focused test or a bounded reproduction and reports any gap.
 
 ```
 /aif-plan Add user authentication with OAuth       # Uses config, otherwise asks which mode
@@ -419,10 +425,22 @@ reruns link/task/dependency integrity checks. `Original Request` stays verbatim;
 revisioned Research Context remains committed scope and drift produces
 `WARN [research-drift]`. `--list` is read-only.
 
-Optional `+check` (also enabled by `workflow.improve_check: true`, overridden
-for one invocation with `--no-check`) runs a single fresh-context `review-validator` with a runtime-enforced `Read`, `Glob`, `Grep` allowlist on the refinements (`missing` / `improvements` / `removals` / `out_of_scope` groups), drops invented items, rewrites partially-correct ones, and appends `Hidden by +check` / `Adjusted by +check` counters to the Step 5 Summary block. Dependency fixes are recomputed against the filtered list after validation.
+Optional `+check` asks one fresh-context `review-validator` to check proposed
+refinements. Claude Code enforces a `Read`, `Glob`, `Grep` allowlist, so
+`workflow.improve_check: true` can also enable the check. Use `--no-check`
+to skip it once.
 
-If that allowlist is unavailable or unenforced (including Codex), no validator is dispatched: findings stay unchanged, counters are omitted, and `WARN [+check]` explains the limitation. There is no full-tool fallback.
+In Codex, only an explicit `+check` runs the validator. A warning before
+dispatch explains that the agent inherits session permissions and MCP access.
+The agent receives the full plan (including all linked ultra phases) and
+relevant source excerpts with instructions to use no tools. The runtime
+does not enforce that instruction. Config alone cannot opt into this mode.
+
+Successful validation drops invented items, revises partially correct ones
+and reports `Hidden by +check` and `Adjusted by +check`. If validation is
+unavailable or the Codex evidence is incomplete, `WARN [+check]` explains why
+all findings were kept and the counters omitted. The skill never substitutes
+a different agent. It recomputes dependencies on the resulting list in either case.
 
 Combined with `--list`, validation flags and the configured default are silently ignored — there is no refinement to validate.
 
@@ -468,6 +486,8 @@ fall back in-process. The plain CLI keeps its silent no-op behavior. See
 For full contracts and state transition rules, see [Reflex Loop](loop.md).
 
 ### `/aif-implement` — execute the plan
+
+Planning and inline implementation default to `standard` logging. The saved plan controls implementation and verification. `minimal` allows WARN/ERROR only, `standard` adds key INFO events and `verbose` enables targeted DEBUG diagnostics. Reuse project logging at useful boundaries, exclude sensitive data and avoid routine instrumentation in tests and pure functions.
 
 ```
 /aif-implement        # Continue from where you left off
@@ -526,6 +546,8 @@ Checks only rules compliance for staged changes, working-tree changes, or a prov
 
 ### `/aif-review [PR number or URL] [+check]` — code review with read-only context gates
 
+Review checks new suppressions and weakened tests for lost protection. Repeat passes verify previous fixes when evidence is available. A new Critical requires a concrete trigger and blocking impact, regardless of iteration.
+
 Add `+coupling` to opt into the [architectural coupling methodology](../skills/aif-review/references/COUPLING-REVIEW.md),
 for example `/aif-review 123 +coupling +check`. It connects a concrete producer,
 shared knowledge/contract and consumer, explains change propagation, and compares
@@ -550,9 +572,9 @@ In PR mode, the review and validator share one source package bound to full base
 
 The finding stage is **coverage-first**: it reports uncertain and low-severity findings instead of pre-filtering them. Severity picks the section by impact, and confidence is carried separately as a `(confidence: low)` / `(confidence: medium)` marker on the item text.
 
-A marker never reaches the published gate: a review that produced at least one marker runs the `+check` validation automatically, even when the flag was not given. Each marked finding is either confirmed — returned without the marker and counted as an ordinary finding of its section, so a confirmed critical is a blocker and drives `fail` — or refuted and dropped.
+A marker never reaches the published gate as an established blocker. A review with confidence markers runs the `+check` validation automatically when the runtime can enforce the validator’s read-only allowlist. After successful validation the gate uses the filtered findings. A confirmed Critical blocks merging, and refuted findings are dropped.
 
-The `aif-gate-result` block is computed from the post-validation findings, so it never encodes an unverified potential blocker (`warn` plus `suggested_next.command: null`).
+When automatic validation lacks an available validator with an enforced read-only allowlist, dispatch nothing and compute the gate from the original draft. Keep confidence markers in the human report and warn that the findings are unverified. Marked Suggestions contribute `warn` without a blocker. Each marked Critical counts toward `review-validation-failed`. Preserve established blockers and context gates. With no blockers use `/aif-commit`.
 
 If the pass fails to resolve a marker — a contract-violating or malformed validator response for that item, or a whole-dispatch failure while markers are present — the gate reports the failure itself rather than a verdict: `status: fail`, `blocking: true`, a `review-validation-failed` blocker, the unresolved findings excluded from `blockers`, and `suggested_next.command: null` with a reason to re-run `/aif-review +check`; a `WARN [+check]` line names the cause.
 
@@ -563,8 +585,6 @@ Severity definitions and the promotion/demotion rules live in `skills/aif-review
 The `aif-gate-result` block is rebuilt **after** filtering — from the surviving findings merged with the unchanged context-gate result, so a failing context gate keeps `status` at `fail` even when no Critical Issues remain; `suggested_next` is recomputed (`/aif-commit` when no blockers remain; otherwise `/aif-fix`, or the failing gate's own command — `/aif-rules`, `/aif-architecture`, `/aif-roadmap` — when a single context gate is the sole blocker).
 
 If the validator call fails entirely the unfiltered review is kept and a single `WARN [+check]` line is appended above the `aif-gate-result` block (which always stays last); a marker-free review then keeps its pre-validation gate, a review with markers publishes the `review-validation-failed` gate described above.
-
-A run that markers made automatic takes that same failure path when `review-validator` is not installed or its runtime does not enforce the tool allowlist (Codex), rather than falling back to a weaker boundary — the prompt carries the reviewed diff verbatim, and an unflagged run must not let the reviewed content reach a wider tool set than the review itself had.
 
 ### `/aif-commit` — conventional commit with read-only context gates
 
@@ -584,7 +604,7 @@ without changing the index when ownership is unclear.
 Two modes — selected by `workflow.fix_mode` (`ask` by default), or by
 `--fix-now` / `--plan-first` for one invocation:
 
-- **Fix now** — investigates, applies the Canonical Regression-First Policy when needed, fixes with logging, then reruns the same regression check when available
+- **Fix now** — investigates, applies the Canonical Regression-First Policy when needed, fixes the root cause, then reruns the same regression check when available
 - **Plan first** – creates `paths.fix_plan` with analysis and fix checklist, then stops for review
 
 The Canonical Regression-First Policy is defined in `skills/aif-fix/SKILL.md`.
@@ -598,7 +618,7 @@ After successful execution, `/aif-fix` deletes only the default `.ai-factory/FIX
 
 If a fix plan references `RESEARCH.md`, `/aif-fix` executes against the embedded Research Context and checks the exact legacy or bundled source only for revision drift.
 
-Completed fixes create a **self-improvement patch** in `paths.patches` (default: `.ai-factory/patches/`) unless `workflow.fix_patch: false` or `--no-patch` disables it; `--patch` enables it once. Mode and patch policy are independent. Plan-first stops before patch creation; later plan execution resolves patch policy anew. Existing plans take priority over mode defaults, and disabling patches preserves verification, logging, Handoff sync, and plan cleanup. Patches improve future workflow runs primarily through `/aif-evolve` (which distills them into `.ai-factory/skill-context/*`).
+Completed fixes create a **self-improvement patch** in `paths.patches` (default: `.ai-factory/patches/`) unless `workflow.fix_patch: false` or `--no-patch` disables it; `--patch` enables it once. Mode and patch policy are independent. Plan-first stops before patch creation; later plan execution resolves patch policy anew. Existing plans take priority over mode defaults, and disabling patches preserves verification, applicable logging, Handoff sync, and plan cleanup. Patches improve future workflow runs primarily through `/aif-evolve` (which distills them into `.ai-factory/skill-context/*`).
 
 ### `/aif-evolve` — improve skills from experience
 

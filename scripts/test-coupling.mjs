@@ -33,6 +33,10 @@ await check('leak-and-stable-controls', () => {
 });
 await check('independent-methodology-and-review-routing', () => {
   const skill = read('skills/aif-review/SKILL.md');
+  for (const check of ['@ts-expect-error', 'weakened assertions', 'concrete trigger', 'newly discovered blockers on any pass']) {
+    assert(skill.includes(check), check);
+  }
+
   assert(skill.includes('references/COUPLING-REVIEW.md'));
   const method = read('skills/aif-review/references/COUPLING-REVIEW.md');
   for (const term of ['producer', 'consumer', 'volatility', 'inference', 'cost', 'SEVERITY.md', 'unavailable']) {
@@ -500,19 +504,43 @@ await check('final-PR-payload-preserves-reserved-file-revisions', async () => {
 await check('automatic-procedure-envelopes-and-existing-gates', () => {
   const procedure = read('skills/aif-review/references/CHECK-MODE.md');
   assert(procedure.includes('Automatic dispatch retains its enforced read-only'));
-  assert(procedure.includes('failure, never an automatic full-tool fallback'));
-  // Execute prepare/finish for every envelope; dispatch choice is specified by
-  // the parent skill, not implemented by prepare or qualified as native behavior.
+  assert(procedure.includes('never an automatic full-tool fallback'));
+  const suggestion = { ...item, text: item.text + ' (confidence: medium)' };
+  const critical = { ...item, section: 'critical', text: 'Broken contract.' };
+  const gate = { area: 'rules', status: 'fail', text: 'Explicit rule violated', files: item.files };
+  assert.throws(() => prepareCheck({ ...input, automatic: 'false' }), /automatic flag/);
+  assert.throws(() => prepareCheck({ ...input, automatic: true }), /marked finding/);
   for (const lenses of [[], ['coupling']]) {
-    for (const validator of [input.validator, { available: false, read_only_enforced: true }, { available: true, read_only_enforced: false }]) {
-      const prepared = prepareCheck({ ...input, lenses, validator,
-        review: { items: [{ ...item, text: item.text + ' (confidence: medium)' }] } });
-      assert.equal(prepared.task.prompt.includes(method), lenses.length > 0);
-      const enforced = validator.available && validator.read_only_enforced;
-      const result = finishCheck({ prepared, result: enforced ? { outcome: 'success',
-        text: '### Item 1 (section: suggestion)\nVerdict: modify\nReason: Confirmed boundary.\nModified-text: ' + item.text } : { outcome: 'unavailable' } });
-      assert.equal(result.gate.status, enforced ? 'warn' : 'fail');
-      if (!enforced) assert(result.gate.blockers.some(value => value.id === 'review-validation-failed'));
+    const auto = { ...input, lenses, automatic: true, review: { items: [suggestion] } };
+    const enforced = prepareCheck(auto);
+    assert.equal(enforced.task.prompt.includes(method), lenses.length > 0);
+    const failed = finishCheck({ prepared: enforced, result: { outcome: 'timeout' } });
+    assert.equal(failed.gate.blockers[0].id, 'review-validation-failed');
+    for (const validator of [{ available: false, read_only_enforced: true }, { available: true, read_only_enforced: false }]) {
+      const prepared = prepareCheck({ ...auto, validator });
+      assert.equal(prepared.task, null);
+      const result = finishCheck({ prepared });
+      assert.equal(result.gate.status, 'warn');
+      assert.equal(result.gate.blocking, false);
+      assert.deepEqual(result.gate.blockers, []);
+      assert.equal(result.gate.suggested_next.command, '/aif-commit');
+      assert.deepEqual(result.gate.affected_files, item.files);
+      assert(result.output.includes(suggestion.text) && result.output.includes('automatic validation skipped'));
+      assert(!result.output.includes('Filtered:') && !result.output.includes('validated with'));
+      assert.equal(result.counters, null);
+      for (const [items, context_gates, command, id] of [
+        [[suggestion, critical], [], '/aif-fix', 'review-critical-1'],
+        [[suggestion], [gate], '/aif-rules', 'review-context-1'],
+        [[suggestion, { ...critical, text: 'Broken contract. (confidence: low)' }], [], null, 'review-validation-failed'],
+      ]) {
+        const mixed = finishCheck({ prepared: prepareCheck({ ...auto, validator, review: { items, context_gates } }) });
+        assert.equal(mixed.gate.status, 'fail');
+        assert.equal(mixed.gate.suggested_next.command, command);
+        assert.deepEqual(mixed.gate.blockers.map(b => b.id), [id]);
+      }
+      const explicit = prepareCheck({ ...auto, validator, automatic: false });
+      assert(explicit.task && explicit.boundary_warning);
+      assert.equal(finishCheck({ prepared: explicit, result: { outcome: 'unavailable' } }).gate.status, 'fail');
     }
   }
   const blocked = finishCheck({ prepared: prepareCheck({ ...input, lenses: ['coupling'],

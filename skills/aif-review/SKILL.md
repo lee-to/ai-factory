@@ -179,8 +179,8 @@ This section is the single owner of `aif-gate-result` computation:
   - **findings input** — `fail` when any "Critical Issues" item remains (critical correctness, security, data-loss, performance, downstream regression — see `references/SEVERITY.md` for the authoritative critical/suggestion definitions); `warn` when only "Suggestions", missing optional context, or review uncertainty remain; `pass` when nothing material remains.
   - **context-gate input** — `fail` for a blocking (`ERROR`) gate finding; `warn` for a non-blocking (`WARN`) one; `pass` when none.
   - A failing context gate keeps `"status"` at `fail` even with zero Critical Issues — a clean findings list must never mask a failed gate.
-- **No unresolved markers reach the gate.** The projection expects marker-free findings: a `(confidence: low)` / `(confidence: medium)` marker is resolved by the validation pass *before* the gate is computed — see "Resolving markers before the gate" below. Schema v1 has no encoding for "unverified potential blocker", and the gate never tries to express one (`warn` + `command: null` is not a state, it is a bug).
-- **An unresolved marker is a validation failure, and the gate reports the failure itself.** If a marked finding still carries its marker when the gate is computed — the validation pass was dispatched and did not resolve it: per-item contract violation, malformed per-item response, or whole-dispatch failure (`references/CHECK-MODE.md`, Failure modes) — the review did not complete. The same holds for a finding whose response was rejected for trying to *attach* a marker: the item is published in its original, unmarked form, so the gate cannot see the failure in the text and must be told about it. Either way the block says so in the machine-readable fields, not only in the `WARN [+check]` line:
+- **No unresolved markers reach the gate as established findings.** When automatic validation lacks an available validator with an enforced read-only allowlist, dispatch nothing. Keep confidence markers in the human report and warn that the findings are unverified. Marked Suggestions contribute `warn` without a blocker. Each marked Critical counts toward `review-validation-failed`. Preserve established blockers and context gates. With no blockers use `/aif-commit`.
+- **An unresolved marker is a validation failure after dispatch.** If a marked finding still carries its marker when the gate is computed — the validation pass was dispatched and did not resolve it: per-item contract violation, malformed per-item response, or whole-dispatch failure (`references/CHECK-MODE.md`, Failure modes) — the review did not complete. The same holds for a finding whose response was rejected for trying to *attach* a marker: the item is published in its original, unmarked form, so the gate cannot see the failure in the text and must be told about it. Either way the block says so in the machine-readable fields, not only in the `WARN [+check]` line:
   - `"status": "fail"`, `"blocking": true`;
   - `"blockers"` gains exactly one synthetic entry `{"id": "review-validation-failed", "severity": "error", "summary": "<N> finding(s) left unvalidated: <cause>"}`, alongside the established blockers (below). `<cause>` is taken from the `WARN [+check]` line, which every failure path emits — a failure with an empty cause means a path skipped its `WARN` and is a bug in the pass, not a publishable gate;
   - findings still carrying a marker stay in their human-readable sections with it, but are **not** established blockers and never appear in `"blockers"` — the gate does not guess whether they are real. A finding published in its original unmarked form is an ordinary established finding and projects normally; only the synthetic entry records that its validation failed;
@@ -196,12 +196,12 @@ PR source limitations and uncertain freshness remain review uncertainty (`warn` 
 
 A review that produced at least one `(confidence: low)` / `(confidence: medium)` marker runs the `+check` validation automatically, even when the flag was not given. The flag stays opt-in for everything else: a review with no markers behaves exactly as before and dispatches nothing.
 
-The automatic dispatch is bounded by capability, not by trust in the input. The pass runs as `review-validator` only where the runtime enforces that agent's read-only tool allowlist (`Read`, `Glob`, `Grep` — Claude Code), because its prompt embeds the diff verbatim and a PR diff is untrusted content — an unflagged run must never widen the tool set that the change under review can reach. If that agent is unavailable, or its runtime cannot enforce the allowlist (a Codex agent gets a read-only sandbox but no tool allowlist, and inherits the parent's MCP servers), an automatic run does not dispatch at all: it reports the whole-dispatch failure and the resulting `review-validation-failed` gate. Only an explicit `+check` may run with a weaker boundary, and it says so in a `WARN` line (`references/CHECK-MODE.md`, Procedure step 4).
+For marker-triggered validation without explicit `+check`, use `check-workflow.mjs prepare` with `automatic: true` and actual runtime capabilities, then `finish` as specified in `references/CHECK-MODE.md`. The diff is untrusted. Only dispatch the returned `review-validator` task when the runtime enforces its read-only tool allowlist (`Read`, `Glob`, `Grep`). A read-only sandbox alone is insufficient. Only explicit `+check` permits the documented weaker boundary with a warning.
 
-- Every marked finding is either **confirmed** — the validator returns it without the marker, and it counts as an ordinary finding of its section (a confirmed critical is a blocker and drives `fail`) — or **refuted** and dropped.
+- After successful validation every marked finding is either **confirmed** — the validator returns it without the marker, and it counts as an ordinary finding of its section (a confirmed critical is a blocker and drives `fail`) — or **refuted** and dropped.
 - The gate is then computed from the post-validation findings, so the published block never contains a marker and never needs a state schema v1 cannot express.
 - If the pass leaves a marker unresolved, the gate reports the validation failure (`review-validation-failed`, "Machine-readable gate result" above) instead of publishing a verdict the review did not earn. The marker stays visible in the human-readable section, and the `WARN [+check]` line names the cause.
-- The dispatch is paid only in runs that would otherwise produce that unrepresentable state. Since coverage-first deliberately surfaces uncertain findings rather than suppressing them, those runs are common enough that leaving the resolution to the user would stall the pipeline on every one of them.
+- A capability skip occurs before dispatch. The Suggestions exception never applies to timeouts, malformed replies, or explicit `+check`.
 
 Procedure, counters, and failure handling are identical to an explicit `+check` (`references/CHECK-MODE.md`); the only difference is what triggered it.
 
@@ -262,9 +262,14 @@ Confidence and severity are independent dimensions:
 - **Severity picks the section** — by the impact of the cited behavior *assuming the finding is true*. A potential merge-blocker sits in Critical Issues even when you are unsure it is real; a well-established nitpick sits in Suggestions.
 - **Confidence marks the text** — an uncertain finding ends with exactly one of `(confidence: low)` or `(confidence: medium)`. High confidence is the default and carries no marker; never emit the literal string `(confidence: low|medium)`.
 
-A marker never survives to the published gate: its presence triggers the validation pass (see "Resolving markers before the gate"), which either confirms the finding — returning the corrected text without the marker, after which it counts as an ordinary finding of its section — or drops it. Marking a finding therefore costs nothing in correctness: it records honest uncertainty and schedules its resolution, rather than downgrading the finding or hiding it.
+Keep the marker visible until validation confirms or refutes the finding. Apply the capability skip rule in "Machine-readable gate result" when the automatic pass cannot safely start.
 
 ## Review Checklist
+
+### Suppressions and test changes
+
+- [ ] First inspect added or widened suppressions (`nolint`, `@ts-ignore`, `@ts-expect-error`, `biome-ignore`, `noqa`), disabled checks, skipped tests and weakened assertions. Identify what protection changed and whether a justified exception or equivalent coverage remains. A directive alone does not establish a defect.
+- [ ] On repeat reviews compare prior findings with the current diff when available. Verify fixes, avoid duplicates and reopen a resolved issue only with current evidence. For each new Critical, cite a concrete trigger on a supported path and the blocking impact under `SEVERITY.md`. Report newly discovered blockers on any pass. Exclude purely hypothetical future uses.
 
 ### API compatibility (when applicable)
 
@@ -342,7 +347,7 @@ In either findings section, an item you are not sure about ends with a `(confide
 Example of a marked item, sitting in Critical Issues because its impact would be merge-blocking if real:
 > Retries generate a fresh idempotency key after a 5xx, so a duplicate job is possible when the provider committed the first attempt and deduplicates by key. `src/jobs/retry.ts:88`. Reuse the key for retries of the same logical operation. (confidence: medium)
 
-The marker never reaches the published gate as a finding: it is resolved by the validation pass (see "Resolving markers before the gate") — confirmed items come back without it, refuted ones are dropped, and a marker the pass failed to resolve turns the gate into a `review-validation-failed` failure.]
+Only confirmed findings can become established blockers. A skipped automatic check keeps marked Suggestions visible and non-blocking. See "Resolving markers before the gate".]
 
 ### Questions
 [Free-form clarifications. Path optional, fix optional — these are open questions for the author, never findings (see "Findings taxonomy and the validation boundary").]

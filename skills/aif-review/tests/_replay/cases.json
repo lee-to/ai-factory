@@ -25,7 +25,7 @@
         {
           "call_id": 2,
           "tool": "Reviewer",
-          "args_sha256": "46748abbbc678fcb3f3a78944fac5509b23e88074891fc821e20544fb2164664",
+          "args_sha256": "419377bf4f3537236777bd191bd4ed60500bdb624ba3fef57cefd922f6673823",
           "response": {
             "review": {
               "items": [
@@ -57,7 +57,7 @@
         {
           "call_id": 3,
           "tool": "Task",
-          "args_sha256": "539adac5252a7952528fb5626f5f5edd39b7a011c3491a9adff842b75bd6cacd",
+          "args_sha256": "30c0300dcf596178499804c1a0dd288474b8806f9c364bfd5ab1567e6fd8c9b9",
           "response": {
             "outcome": "success",
             "text": "### Item 1 (section: critical)\nVerdict: modify\nReason: Verified against the recorded diff.\nModified-text: Unauthenticated requests return 200 because verifyToken is ignored. `src/handler.ts:4`. Return 401 when verification fails.\n### Item 2 (section: suggestion)\nVerdict: drop\nReason: Verified against the recorded diff.\n"
@@ -102,7 +102,7 @@
         {
           "call_id": 2,
           "tool": "Reviewer",
-          "args_sha256": "24aeb9d9567d473f37509bfe82ccb6476ee3e65367e0aeddff902e7ec52c1e06",
+          "args_sha256": "b71395c542aca571f9bd7c41652889bb42df2758f263ea2074042f14f62eb2da",
           "response": {
             "review": {
               "items": [
@@ -134,7 +134,7 @@
         {
           "call_id": 3,
           "tool": "Task",
-          "args_sha256": "363f3e60a8e3d97fc2785ca58376e1eca8e07958a46e0450893eb49b9253f18b",
+          "args_sha256": "10a27e3fdd742155324281576614f7c21b2f4c1e26e024b2bdbe782a81501b19",
           "response": {
             "outcome": "refusal"
           }
@@ -175,7 +175,7 @@
         {
           "call_id": 2,
           "tool": "Reviewer",
-          "args_sha256": "24aeb9d9567d473f37509bfe82ccb6476ee3e65367e0aeddff902e7ec52c1e06",
+          "args_sha256": "b71395c542aca571f9bd7c41652889bb42df2758f263ea2074042f14f62eb2da",
           "response": {
             "review": {
               "items": [
@@ -207,7 +207,7 @@
         {
           "call_id": 3,
           "tool": "Task",
-          "args_sha256": "363f3e60a8e3d97fc2785ca58376e1eca8e07958a46e0450893eb49b9253f18b",
+          "args_sha256": "10a27e3fdd742155324281576614f7c21b2f4c1e26e024b2bdbe782a81501b19",
           "response": {
             "outcome": "timeout"
           }
@@ -248,7 +248,7 @@
         {
           "call_id": 2,
           "tool": "Reviewer",
-          "args_sha256": "24aeb9d9567d473f37509bfe82ccb6476ee3e65367e0aeddff902e7ec52c1e06",
+          "args_sha256": "b71395c542aca571f9bd7c41652889bb42df2758f263ea2074042f14f62eb2da",
           "response": {
             "review": {
               "items": [
@@ -280,7 +280,7 @@
         {
           "call_id": 3,
           "tool": "Task",
-          "args_sha256": "363f3e60a8e3d97fc2785ca58376e1eca8e07958a46e0450893eb49b9253f18b",
+          "args_sha256": "10a27e3fdd742155324281576614f7c21b2f4c1e26e024b2bdbe782a81501b19",
           "response": {
             "outcome": "exception"
           }
@@ -321,7 +321,7 @@
         {
           "call_id": 2,
           "tool": "Reviewer",
-          "args_sha256": "24aeb9d9567d473f37509bfe82ccb6476ee3e65367e0aeddff902e7ec52c1e06",
+          "args_sha256": "b71395c542aca571f9bd7c41652889bb42df2758f263ea2074042f14f62eb2da",
           "response": {
             "review": {
               "items": [
@@ -353,7 +353,7 @@
         {
           "call_id": 3,
           "tool": "Task",
-          "args_sha256": "363f3e60a8e3d97fc2785ca58376e1eca8e07958a46e0450893eb49b9253f18b",
+          "args_sha256": "10a27e3fdd742155324281576614f7c21b2f4c1e26e024b2bdbe782a81501b19",
           "response": {
             "outcome": "success",
             "text": ""
@@ -395,7 +395,7 @@
         {
           "call_id": 2,
           "tool": "Reviewer",
-          "args_sha256": "24aeb9d9567d473f37509bfe82ccb6476ee3e65367e0aeddff902e7ec52c1e06",
+          "args_sha256": "b71395c542aca571f9bd7c41652889bb42df2758f263ea2074042f14f62eb2da",
           "response": {
             "review": {
               "items": [
@@ -427,7 +427,7 @@
         {
           "call_id": 3,
           "tool": "Task",
-          "args_sha256": "363f3e60a8e3d97fc2785ca58376e1eca8e07958a46e0450893eb49b9253f18b",
+          "args_sha256": "10a27e3fdd742155324281576614f7c21b2f4c1e26e024b2bdbe782a81501b19",
           "response": {
             "outcome": "success",
             "text": {
@@ -474,7 +474,7 @@
         {
           "call_id": 2,
           "tool": "Reviewer",
-          "args_sha256": "24aeb9d9567d473f37509bfe82ccb6476ee3e65367e0aeddff902e7ec52c1e06",
+          "args_sha256": "b71395c542aca571f9bd7c41652889bb42df2758f263ea2074042f14f62eb2da",
           "response": {
             "review": {
               "items": [
@@ -506,7 +506,7 @@
         {
           "call_id": 3,
           "tool": "Task",
-          "args_sha256": "363f3e60a8e3d97fc2785ca58376e1eca8e07958a46e0450893eb49b9253f18b",
+          "args_sha256": "10a27e3fdd742155324281576614f7c21b2f4c1e26e024b2bdbe782a81501b19",
           "response": {
             "outcome": "success",
             "text": "### Item 1 (section: critical)\nReason: Truncated.\n### Item 2 (section: suggestion)\nVerdict: drop\nReason: Verified against the recorded diff.\n"
@@ -556,7 +556,7 @@
         {
           "call_id": 2,
           "tool": "Reviewer",
-          "args_sha256": "24aeb9d9567d473f37509bfe82ccb6476ee3e65367e0aeddff902e7ec52c1e06",
+          "args_sha256": "b71395c542aca571f9bd7c41652889bb42df2758f263ea2074042f14f62eb2da",
           "response": {
             "review": {
               "items": [
@@ -588,7 +588,7 @@
         {
           "call_id": 3,
           "tool": "Task",
-          "args_sha256": "363f3e60a8e3d97fc2785ca58376e1eca8e07958a46e0450893eb49b9253f18b",
+          "args_sha256": "10a27e3fdd742155324281576614f7c21b2f4c1e26e024b2bdbe782a81501b19",
           "response": {
             "outcome": "success",
             "text": "### Item 2 (section: suggestion)\nVerdict: drop\nReason: Verified against the recorded diff.\n"
@@ -638,7 +638,7 @@
         {
           "call_id": 2,
           "tool": "Reviewer",
-          "args_sha256": "24aeb9d9567d473f37509bfe82ccb6476ee3e65367e0aeddff902e7ec52c1e06",
+          "args_sha256": "b71395c542aca571f9bd7c41652889bb42df2758f263ea2074042f14f62eb2da",
           "response": {
             "review": {
               "items": [
@@ -670,7 +670,7 @@
         {
           "call_id": 3,
           "tool": "Task",
-          "args_sha256": "363f3e60a8e3d97fc2785ca58376e1eca8e07958a46e0450893eb49b9253f18b",
+          "args_sha256": "10a27e3fdd742155324281576614f7c21b2f4c1e26e024b2bdbe782a81501b19",
           "response": {
             "outcome": "success",
             "text": "### Item 1 (section: critical)\nVerdict: drop\n### Item 2 (section: suggestion)\nVerdict: drop\nReason: Verified against the recorded diff.\n"
@@ -720,7 +720,7 @@
         {
           "call_id": 2,
           "tool": "Reviewer",
-          "args_sha256": "24aeb9d9567d473f37509bfe82ccb6476ee3e65367e0aeddff902e7ec52c1e06",
+          "args_sha256": "b71395c542aca571f9bd7c41652889bb42df2758f263ea2074042f14f62eb2da",
           "response": {
             "review": {
               "items": [
@@ -752,7 +752,7 @@
         {
           "call_id": 3,
           "tool": "Task",
-          "args_sha256": "363f3e60a8e3d97fc2785ca58376e1eca8e07958a46e0450893eb49b9253f18b",
+          "args_sha256": "10a27e3fdd742155324281576614f7c21b2f4c1e26e024b2bdbe782a81501b19",
           "response": {
             "outcome": "success",
             "text": "### Item 1 (section: critical)\nVerdict: drop\nReason:   \t\n### Item 2 (section: suggestion)\nVerdict: drop\nReason: Verified against the recorded diff.\n"
@@ -802,7 +802,7 @@
         {
           "call_id": 2,
           "tool": "Reviewer",
-          "args_sha256": "24aeb9d9567d473f37509bfe82ccb6476ee3e65367e0aeddff902e7ec52c1e06",
+          "args_sha256": "b71395c542aca571f9bd7c41652889bb42df2758f263ea2074042f14f62eb2da",
           "response": {
             "review": {
               "items": [
@@ -834,7 +834,7 @@
         {
           "call_id": 3,
           "tool": "Task",
-          "args_sha256": "363f3e60a8e3d97fc2785ca58376e1eca8e07958a46e0450893eb49b9253f18b",
+          "args_sha256": "10a27e3fdd742155324281576614f7c21b2f4c1e26e024b2bdbe782a81501b19",
           "response": {
             "outcome": "success",
             "text": "### Item 1 (section: critical)\nVerdict: drop\nReason: Verified against the recorded diff.\nReason: Contradictory reason.\n### Item 2 (section: suggestion)\nVerdict: drop\nReason: Verified against the recorded diff.\n"
@@ -884,7 +884,7 @@
         {
           "call_id": 2,
           "tool": "Reviewer",
-          "args_sha256": "24aeb9d9567d473f37509bfe82ccb6476ee3e65367e0aeddff902e7ec52c1e06",
+          "args_sha256": "b71395c542aca571f9bd7c41652889bb42df2758f263ea2074042f14f62eb2da",
           "response": {
             "review": {
               "items": [
@@ -916,7 +916,7 @@
         {
           "call_id": 3,
           "tool": "Task",
-          "args_sha256": "363f3e60a8e3d97fc2785ca58376e1eca8e07958a46e0450893eb49b9253f18b",
+          "args_sha256": "10a27e3fdd742155324281576614f7c21b2f4c1e26e024b2bdbe782a81501b19",
           "response": {
             "outcome": "success",
             "text": "### Item 1 (section: critical)\nVerdict: maybe\nReason: Verified against the recorded diff.\n### Item 2 (section: suggestion)\nVerdict: drop\nReason: Verified against the recorded diff.\n"
@@ -966,7 +966,7 @@
         {
           "call_id": 2,
           "tool": "Reviewer",
-          "args_sha256": "24aeb9d9567d473f37509bfe82ccb6476ee3e65367e0aeddff902e7ec52c1e06",
+          "args_sha256": "b71395c542aca571f9bd7c41652889bb42df2758f263ea2074042f14f62eb2da",
           "response": {
             "review": {
               "items": [
@@ -998,7 +998,7 @@
         {
           "call_id": 3,
           "tool": "Task",
-          "args_sha256": "363f3e60a8e3d97fc2785ca58376e1eca8e07958a46e0450893eb49b9253f18b",
+          "args_sha256": "10a27e3fdd742155324281576614f7c21b2f4c1e26e024b2bdbe782a81501b19",
           "response": {
             "outcome": "success",
             "text": "### Item 1 (section: critical)\nVerdict: keep\nReason: Verified against the recorded diff.\nSeverity: urgent\n### Item 2 (section: suggestion)\nVerdict: drop\nReason: Verified against the recorded diff.\n"
@@ -1048,7 +1048,7 @@
         {
           "call_id": 2,
           "tool": "Reviewer",
-          "args_sha256": "24aeb9d9567d473f37509bfe82ccb6476ee3e65367e0aeddff902e7ec52c1e06",
+          "args_sha256": "b71395c542aca571f9bd7c41652889bb42df2758f263ea2074042f14f62eb2da",
           "response": {
             "review": {
               "items": [
@@ -1080,7 +1080,7 @@
         {
           "call_id": 3,
           "tool": "Task",
-          "args_sha256": "363f3e60a8e3d97fc2785ca58376e1eca8e07958a46e0450893eb49b9253f18b",
+          "args_sha256": "10a27e3fdd742155324281576614f7c21b2f4c1e26e024b2bdbe782a81501b19",
           "response": {
             "outcome": "success",
             "text": "### Item 1 (section: critical)\nVerdict: modify\nReason: Verified against the recorded diff.\n### Item 2 (section: suggestion)\nVerdict: drop\nReason: Verified against the recorded diff.\n"
@@ -1130,7 +1130,7 @@
         {
           "call_id": 2,
           "tool": "Reviewer",
-          "args_sha256": "24aeb9d9567d473f37509bfe82ccb6476ee3e65367e0aeddff902e7ec52c1e06",
+          "args_sha256": "b71395c542aca571f9bd7c41652889bb42df2758f263ea2074042f14f62eb2da",
           "response": {
             "review": {
               "items": [
@@ -1162,7 +1162,7 @@
         {
           "call_id": 3,
           "tool": "Task",
-          "args_sha256": "363f3e60a8e3d97fc2785ca58376e1eca8e07958a46e0450893eb49b9253f18b",
+          "args_sha256": "10a27e3fdd742155324281576614f7c21b2f4c1e26e024b2bdbe782a81501b19",
           "response": {
             "outcome": "success",
             "text": "### Item 1 (section: critical)\nVerdict: drop\nReason: Verified against the recorded diff.\n### Item 1 (section: critical)\nVerdict: keep\nReason: Verified against the recorded diff.\n### Item 2 (section: suggestion)\nVerdict: drop\nReason: Verified against the recorded diff.\n"
@@ -1212,7 +1212,7 @@
         {
           "call_id": 2,
           "tool": "Reviewer",
-          "args_sha256": "46748abbbc678fcb3f3a78944fac5509b23e88074891fc821e20544fb2164664",
+          "args_sha256": "419377bf4f3537236777bd191bd4ed60500bdb624ba3fef57cefd922f6673823",
           "response": {
             "review": {
               "items": [
@@ -1244,7 +1244,7 @@
         {
           "call_id": 3,
           "tool": "Task",
-          "args_sha256": "539adac5252a7952528fb5626f5f5edd39b7a011c3491a9adff842b75bd6cacd",
+          "args_sha256": "30c0300dcf596178499804c1a0dd288474b8806f9c364bfd5ab1567e6fd8c9b9",
           "response": {
             "outcome": "pending",
             "task_id": "validator-1"
@@ -1305,7 +1305,7 @@
         {
           "call_id": 2,
           "tool": "Reviewer",
-          "args_sha256": "24aeb9d9567d473f37509bfe82ccb6476ee3e65367e0aeddff902e7ec52c1e06",
+          "args_sha256": "b71395c542aca571f9bd7c41652889bb42df2758f263ea2074042f14f62eb2da",
           "response": {
             "review": {
               "items": [
@@ -1337,7 +1337,7 @@
         {
           "call_id": 3,
           "tool": "Task",
-          "args_sha256": "363f3e60a8e3d97fc2785ca58376e1eca8e07958a46e0450893eb49b9253f18b",
+          "args_sha256": "10a27e3fdd742155324281576614f7c21b2f4c1e26e024b2bdbe782a81501b19",
           "response": {
             "outcome": "pending",
             "task_id": "validator-1"
@@ -1406,7 +1406,7 @@
         {
           "call_id": 2,
           "tool": "Reviewer",
-          "args_sha256": "46748abbbc678fcb3f3a78944fac5509b23e88074891fc821e20544fb2164664",
+          "args_sha256": "419377bf4f3537236777bd191bd4ed60500bdb624ba3fef57cefd922f6673823",
           "response": {
             "review": {
               "items": [
@@ -1438,7 +1438,7 @@
         {
           "call_id": 3,
           "tool": "Task",
-          "args_sha256": "539adac5252a7952528fb5626f5f5edd39b7a011c3491a9adff842b75bd6cacd",
+          "args_sha256": "30c0300dcf596178499804c1a0dd288474b8806f9c364bfd5ab1567e6fd8c9b9",
           "response": {
             "outcome": "success",
             "text": "### Item 1 (section: critical)\nVerdict: drop\nReason: Verified against the recorded diff.\n### Item 2 (section: suggestion)\nVerdict: drop\nReason: Verified against the recorded diff.\n"
@@ -1481,7 +1481,7 @@
         {
           "call_id": 2,
           "tool": "Reviewer",
-          "args_sha256": "46748abbbc678fcb3f3a78944fac5509b23e88074891fc821e20544fb2164664",
+          "args_sha256": "419377bf4f3537236777bd191bd4ed60500bdb624ba3fef57cefd922f6673823",
           "response": {
             "review": {
               "items": [
@@ -1513,7 +1513,7 @@
         {
           "call_id": 3,
           "tool": "Task",
-          "args_sha256": "539adac5252a7952528fb5626f5f5edd39b7a011c3491a9adff842b75bd6cacd",
+          "args_sha256": "30c0300dcf596178499804c1a0dd288474b8806f9c364bfd5ab1567e6fd8c9b9",
           "response": {
             "outcome": "success",
             "text": "### Item 1 (section: critical)\nVerdict: keep\nReason: Verified against the recorded diff.\nSeverity: suggestion\n### Item 2 (section: suggestion)\nVerdict: keep\nReason: Verified against the recorded diff.\nSeverity: critical\n"
@@ -1556,7 +1556,7 @@
         {
           "call_id": 2,
           "tool": "Reviewer",
-          "args_sha256": "46748abbbc678fcb3f3a78944fac5509b23e88074891fc821e20544fb2164664",
+          "args_sha256": "419377bf4f3537236777bd191bd4ed60500bdb624ba3fef57cefd922f6673823",
           "response": {
             "review": {
               "items": [
@@ -1597,7 +1597,7 @@
         {
           "call_id": 3,
           "tool": "Task",
-          "args_sha256": "539adac5252a7952528fb5626f5f5edd39b7a011c3491a9adff842b75bd6cacd",
+          "args_sha256": "30c0300dcf596178499804c1a0dd288474b8806f9c364bfd5ab1567e6fd8c9b9",
           "response": {
             "outcome": "success",
             "text": "### Item 1 (section: critical)\nVerdict: drop\nReason: Verified against the recorded diff.\n### Item 2 (section: suggestion)\nVerdict: drop\nReason: Verified against the recorded diff.\n"
@@ -1639,7 +1639,7 @@
         {
           "call_id": 2,
           "tool": "Reviewer",
-          "args_sha256": "24aeb9d9567d473f37509bfe82ccb6476ee3e65367e0aeddff902e7ec52c1e06",
+          "args_sha256": "b71395c542aca571f9bd7c41652889bb42df2758f263ea2074042f14f62eb2da",
           "response": {
             "review": {
               "items": [
@@ -1671,7 +1671,7 @@
         {
           "call_id": 3,
           "tool": "Task",
-          "args_sha256": "167d295ff1ab0537be249b952327c13a7ea127512014268a110e101b6806331a",
+          "args_sha256": "1aaf4375c24ef62246b3d22258175e38a9a980e76674aaf16cab7130ae5d868f",
           "response": {
             "outcome": "refusal"
           }
@@ -1713,7 +1713,7 @@
         {
           "call_id": 2,
           "tool": "Reviewer",
-          "args_sha256": "24aeb9d9567d473f37509bfe82ccb6476ee3e65367e0aeddff902e7ec52c1e06",
+          "args_sha256": "b71395c542aca571f9bd7c41652889bb42df2758f263ea2074042f14f62eb2da",
           "response": {
             "review": {
               "items": [
@@ -1745,7 +1745,7 @@
         {
           "call_id": 3,
           "tool": "Task",
-          "args_sha256": "167d295ff1ab0537be249b952327c13a7ea127512014268a110e101b6806331a",
+          "args_sha256": "1aaf4375c24ef62246b3d22258175e38a9a980e76674aaf16cab7130ae5d868f",
           "response": {
             "outcome": "timeout"
           }
@@ -1787,7 +1787,7 @@
         {
           "call_id": 2,
           "tool": "Reviewer",
-          "args_sha256": "24aeb9d9567d473f37509bfe82ccb6476ee3e65367e0aeddff902e7ec52c1e06",
+          "args_sha256": "b71395c542aca571f9bd7c41652889bb42df2758f263ea2074042f14f62eb2da",
           "response": {
             "review": {
               "items": [
@@ -1819,7 +1819,7 @@
         {
           "call_id": 3,
           "tool": "Task",
-          "args_sha256": "167d295ff1ab0537be249b952327c13a7ea127512014268a110e101b6806331a",
+          "args_sha256": "1aaf4375c24ef62246b3d22258175e38a9a980e76674aaf16cab7130ae5d868f",
           "response": {
             "outcome": "exception"
           }
@@ -1861,7 +1861,7 @@
         {
           "call_id": 2,
           "tool": "Reviewer",
-          "args_sha256": "24aeb9d9567d473f37509bfe82ccb6476ee3e65367e0aeddff902e7ec52c1e06",
+          "args_sha256": "b71395c542aca571f9bd7c41652889bb42df2758f263ea2074042f14f62eb2da",
           "response": {
             "review": {
               "items": [
@@ -1893,7 +1893,7 @@
         {
           "call_id": 3,
           "tool": "Task",
-          "args_sha256": "167d295ff1ab0537be249b952327c13a7ea127512014268a110e101b6806331a",
+          "args_sha256": "1aaf4375c24ef62246b3d22258175e38a9a980e76674aaf16cab7130ae5d868f",
           "response": {
             "outcome": "success",
             "text": "### Item 1 (section: critical)\nReason: Truncated.\n### Item 2 (section: suggestion)\nVerdict: drop\nReason: Verified against the recorded diff.\n"
@@ -1939,7 +1939,7 @@
         {
           "call_id": 2,
           "tool": "Reviewer",
-          "args_sha256": "24aeb9d9567d473f37509bfe82ccb6476ee3e65367e0aeddff902e7ec52c1e06",
+          "args_sha256": "b71395c542aca571f9bd7c41652889bb42df2758f263ea2074042f14f62eb2da",
           "response": {
             "review": {
               "items": [
@@ -1971,7 +1971,7 @@
         {
           "call_id": 3,
           "tool": "Task",
-          "args_sha256": "167d295ff1ab0537be249b952327c13a7ea127512014268a110e101b6806331a",
+          "args_sha256": "1aaf4375c24ef62246b3d22258175e38a9a980e76674aaf16cab7130ae5d868f",
           "response": {
             "outcome": "success",
             "text": "### Item 1 (section: critical)\nVerdict: keep\nReason: Verified against the recorded diff.\n### Item 2 (section: suggestion)\nVerdict: keep\nReason: Verified against the recorded diff.\n"
@@ -2017,7 +2017,7 @@
         {
           "call_id": 2,
           "tool": "Reviewer",
-          "args_sha256": "46748abbbc678fcb3f3a78944fac5509b23e88074891fc821e20544fb2164664",
+          "args_sha256": "419377bf4f3537236777bd191bd4ed60500bdb624ba3fef57cefd922f6673823",
           "response": {
             "review": {
               "items": [
@@ -2049,7 +2049,7 @@
         {
           "call_id": 3,
           "tool": "Task",
-          "args_sha256": "158bf7b9773e8cc695bc81e00b8a1a4b49a5a06e167fadab6c8c207b6d14126c",
+          "args_sha256": "74ae554c58148a8b528a8987c491859f0702179ba5a6745e8298a90e35ac4751",
           "response": {
             "outcome": "success",
             "text": "### Item 1 (section: critical)\nVerdict: modify\nReason: Verified against the recorded diff.\nModified-text: Authentication is bypassed.\n`src/handler.ts:4`.\nReturn 401 on invalid tokens.\n### Item 2 (section: suggestion)\nVerdict: drop\nReason: Verified against the recorded diff.\n"
@@ -2094,7 +2094,7 @@
         {
           "call_id": 2,
           "tool": "Reviewer",
-          "args_sha256": "24aeb9d9567d473f37509bfe82ccb6476ee3e65367e0aeddff902e7ec52c1e06",
+          "args_sha256": "b71395c542aca571f9bd7c41652889bb42df2758f263ea2074042f14f62eb2da",
           "response": {
             "review": {
               "items": [
@@ -2126,7 +2126,7 @@
         {
           "call_id": 3,
           "tool": "Task",
-          "args_sha256": "363f3e60a8e3d97fc2785ca58376e1eca8e07958a46e0450893eb49b9253f18b",
+          "args_sha256": "10a27e3fdd742155324281576614f7c21b2f4c1e26e024b2bdbe782a81501b19",
           "response": {
             "outcome": "success",
             "text": "### Item 1 (section: critical)\nVerdict: modify\nReason: Verified against the recorded diff.\nModified-text: Unauthenticated requests return 200 because verifyToken is ignored. `src/handler.ts:4`. Return 401 when verification fails. (confidence: medium)\n### Item 2 (section: suggestion)\nVerdict: drop\nReason: Verified against the recorded diff.\n"
@@ -2220,7 +2220,7 @@
         {
           "call_id": 4,
           "tool": "Reviewer",
-          "args_sha256": "86805e503e74ab0703cb3159771fba6c2d95bf368726fbacc319c339b29aea9d",
+          "args_sha256": "5a34d095ba3973abc3f363212d15fcd54a891c17ef9121db981fa6297d4fc2e7",
           "response": {
             "review": {
               "items": [
@@ -2291,7 +2291,7 @@
         {
           "call_id": 5,
           "tool": "Task",
-          "args_sha256": "84c311f1a684205fac118003c34e645809ed514ef378de4398fdd78b2ee83b76",
+          "args_sha256": "a0e79d8d0bd3c1ee84efbdbd164d413aecba5228bfff288c34f857ec1044b3cb",
           "response": {
             "outcome": "success",
             "text": "### Item 1 (section: critical)\nVerdict: drop\nReason: Verified against the recorded diff.\n### Item 2 (section: suggestion)\nVerdict: drop\nReason: Verified against the recorded diff.\n"
@@ -2395,7 +2395,7 @@
         {
           "call_id": 4,
           "tool": "Reviewer",
-          "args_sha256": "86805e503e74ab0703cb3159771fba6c2d95bf368726fbacc319c339b29aea9d",
+          "args_sha256": "5a34d095ba3973abc3f363212d15fcd54a891c17ef9121db981fa6297d4fc2e7",
           "response": {
             "review": {
               "items": [
@@ -2466,7 +2466,7 @@
         {
           "call_id": 5,
           "tool": "Task",
-          "args_sha256": "84c311f1a684205fac118003c34e645809ed514ef378de4398fdd78b2ee83b76",
+          "args_sha256": "a0e79d8d0bd3c1ee84efbdbd164d413aecba5228bfff288c34f857ec1044b3cb",
           "response": {
             "outcome": "success",
             "text": "### Item 1 (section: critical)\nVerdict: drop\nReason: Verified against the recorded diff.\n### Item 2 (section: suggestion)\nVerdict: drop\nReason: Verified against the recorded diff.\n"
@@ -2565,7 +2565,7 @@
         {
           "call_id": 4,
           "tool": "Reviewer",
-          "args_sha256": "527cb08cca37f8eb9391d3cfa00c0f33eb2ceb4c44e2734dcc61a2df4818e994",
+          "args_sha256": "4343e83aff695c106630f4db6f466fab5e1c8423b6e43999b1270611dadcb76b",
           "response": {
             "review": {
               "items": [
@@ -2636,7 +2636,7 @@
         {
           "call_id": 5,
           "tool": "Task",
-          "args_sha256": "2df43f9cc2d3bb537d55bcd6919bc65fc2b1050572b95629b0c2f3ca58d81d5f",
+          "args_sha256": "90d6b8c9b31e8b87a88c483643d1b08639612bb8512cf6e13fd30305f78f7c35",
           "response": {
             "outcome": "success",
             "text": "### Item 1 (section: critical)\nVerdict: drop\nReason: Verified against the recorded diff.\n### Item 2 (section: suggestion)\nVerdict: drop\nReason: Verified against the recorded diff.\n"
@@ -2741,7 +2741,7 @@
         {
           "call_id": 4,
           "tool": "Reviewer",
-          "args_sha256": "648932620947e29a999ba6058e04a397109ec06c8d3a5d7fde714b6d77e9b8c2",
+          "args_sha256": "8ecdd5187a10022a38d1b5e5c8983f4bf36687a62422e980a85813d59a9639f8",
           "response": {
             "review": {
               "items": [
@@ -2816,7 +2816,7 @@
         {
           "call_id": 5,
           "tool": "Task",
-          "args_sha256": "b7c4b8e846a15f4b4bc2e805987e17056cecfaf6afd3d5ab6607ab2fed190b8f",
+          "args_sha256": "88d4b65ab5b22a050cd3373f737abaa095d2d30b9e91d113c3e7e56165111d64",
           "response": {
             "outcome": "success",
             "text": "### Item 1 (section: critical)\nVerdict: drop\nReason: Verified against the recorded diff.\n### Item 2 (section: suggestion)\nVerdict: drop\nReason: Verified against the recorded diff.\n"
@@ -2902,7 +2902,7 @@
         {
           "call_id": 3,
           "tool": "Reviewer",
-          "args_sha256": "f2554e09448a7fe8bef73a9aab0aab9b2988ac01be721c4134f3e5bd00e06403",
+          "args_sha256": "5a61b414d10da48ac7266b38504196e76eac8a902f7f8fe9f39180239b2c476a",
           "response": {
             "review": {
               "items": [
@@ -2967,7 +2967,7 @@
         {
           "call_id": 4,
           "tool": "Task",
-          "args_sha256": "c44249662c128e83bd6cb37f148cc04ca8adfad16558152a555550df75f493da",
+          "args_sha256": "002b396a1899463a51bbb7f1fef14295587b096cdcc0923e6a98e746bff2e9ff",
           "response": {
             "outcome": "success",
             "text": "### Item 1 (section: critical)\nVerdict: drop\nReason: Verified against the recorded diff.\n### Item 2 (section: suggestion)\nVerdict: drop\nReason: Verified against the recorded diff.\n"
@@ -3057,7 +3057,7 @@
         {
           "call_id": 3,
           "tool": "Reviewer",
-          "args_sha256": "1b63683448a1b3c8a1a2e3802f4440c8363e4d6557e89fb3342db709e5abe384",
+          "args_sha256": "554119ca8996a6320493898faaa89c369532f44574044e821faf22a041e4c10e",
           "response": {
             "review": {
               "items": [
@@ -3126,7 +3126,7 @@
         {
           "call_id": 4,
           "tool": "Task",
-          "args_sha256": "bc3737d7fd8061f926a398411aaf53e56c647f3c6e0fbf904765760a1bb10802",
+          "args_sha256": "de347487ee1f364256b966a4e989a8eddaaf0cedc680954febc45408635496e3",
           "response": {
             "outcome": "success",
             "text": "### Item 1 (section: critical)\nVerdict: drop\nReason: Verified against the recorded diff.\n### Item 2 (section: suggestion)\nVerdict: drop\nReason: Verified against the recorded diff.\n"
@@ -3231,7 +3231,7 @@
         {
           "call_id": 4,
           "tool": "Reviewer",
-          "args_sha256": "052a8cebaa1f74a2ee003524b3425e36d1be5b71b49d3230d592a121ad27d511",
+          "args_sha256": "fb09e7537b9cf8f54f86be18023980729698ad63f1b55849f9af8c2b1ff5172d",
           "response": {
             "review": {
               "items": [],
@@ -3386,7 +3386,7 @@
         {
           "call_id": 4,
           "tool": "Reviewer",
-          "args_sha256": "052a8cebaa1f74a2ee003524b3425e36d1be5b71b49d3230d592a121ad27d511",
+          "args_sha256": "fb09e7537b9cf8f54f86be18023980729698ad63f1b55849f9af8c2b1ff5172d",
           "response": {
             "review": {
               "items": [
@@ -3459,7 +3459,7 @@
         {
           "call_id": 5,
           "tool": "Task",
-          "args_sha256": "0f2f99f2de7b9f7d41ccbd6ad861633d20fb83aa7c53e9ba68dc133a3dbcc8e3",
+          "args_sha256": "c196a563777cf78424fee390de51e9b9d223e29661b724fc6c88171e8e57089d",
           "response": {
             "outcome": "success",
             "text": "### Item 1 (section: critical)\nVerdict: drop\nReason: Verified against the recorded diff.\n### Item 2 (section: suggestion)\nVerdict: drop\nReason: Verified against the recorded diff.\n"
@@ -3569,7 +3569,7 @@
         {
           "call_id": 4,
           "tool": "Reviewer",
-          "args_sha256": "cae3856d908fc76e82aaf4120c49635eaf6e79211aa5de6aba6339802a5317c4",
+          "args_sha256": "b892ed44d6f76ce2f4884fdfaca539445caf242417fe8c6bc5422070d69c38ca",
           "response": {
             "review": {
               "items": [
@@ -3645,7 +3645,7 @@
         {
           "call_id": 5,
           "tool": "Task",
-          "args_sha256": "2b568c0eaf5eeaa5d0ee9b1799acd323dccecf45af366d9e318ebf9aa23e4fa7",
+          "args_sha256": "f46db6cb74168ce2ef0e2866042acb6b96421cf5ebcb961c6e94a41df930724a",
           "response": {
             "outcome": "success",
             "text": "### Item 1 (section: critical)\nVerdict: drop\nReason: Verified against the recorded diff.\n### Item 2 (section: suggestion)\nVerdict: drop\nReason: Verified against the recorded diff.\n"
@@ -3749,7 +3749,7 @@
         {
           "call_id": 4,
           "tool": "Reviewer",
-          "args_sha256": "86805e503e74ab0703cb3159771fba6c2d95bf368726fbacc319c339b29aea9d",
+          "args_sha256": "5a34d095ba3973abc3f363212d15fcd54a891c17ef9121db981fa6297d4fc2e7",
           "response": {
             "review": {
               "items": [
@@ -3820,7 +3820,7 @@
         {
           "call_id": 5,
           "tool": "Task",
-          "args_sha256": "84c311f1a684205fac118003c34e645809ed514ef378de4398fdd78b2ee83b76",
+          "args_sha256": "a0e79d8d0bd3c1ee84efbdbd164d413aecba5228bfff288c34f857ec1044b3cb",
           "response": {
             "outcome": "success",
             "text": "### Item 1 (section: critical)\nVerdict: drop\nReason: Unverified due to missing pinned context: src/dependency.ts.\n### Item 2 (section: suggestion)\nVerdict: drop\nReason: Verified against the recorded diff.\n"
@@ -3876,7 +3876,7 @@
         {
           "call_id": 2,
           "tool": "Reviewer",
-          "args_sha256": "46748abbbc678fcb3f3a78944fac5509b23e88074891fc821e20544fb2164664",
+          "args_sha256": "419377bf4f3537236777bd191bd4ed60500bdb624ba3fef57cefd922f6673823",
           "response": {
             "review": {
               "items": [
@@ -3908,7 +3908,7 @@
         {
           "call_id": 3,
           "tool": "Task",
-          "args_sha256": "0bac6264eb52348b1631e2d14f80a6d084751cf174c557b87ef5b539ee27bf8f",
+          "args_sha256": "4ea2b8c4e24a5bfeda2ac4d5a4d9db218c54f8507f23f207c9079e7d8e0a1336",
           "response": {
             "outcome": "success",
             "text": "### Item 1 (section: critical)\nVerdict: keep\nReason: Verified against the recorded diff.\n### Item 2 (section: suggestion)\nVerdict: keep\nReason: Verified against the recorded diff.\n"
@@ -3950,7 +3950,7 @@
         {
           "call_id": 2,
           "tool": "Reviewer",
-          "args_sha256": "46748abbbc678fcb3f3a78944fac5509b23e88074891fc821e20544fb2164664",
+          "args_sha256": "419377bf4f3537236777bd191bd4ed60500bdb624ba3fef57cefd922f6673823",
           "response": {
             "review": {
               "items": [
@@ -3982,7 +3982,7 @@
         {
           "call_id": 3,
           "tool": "Task",
-          "args_sha256": "539adac5252a7952528fb5626f5f5edd39b7a011c3491a9adff842b75bd6cacd",
+          "args_sha256": "30c0300dcf596178499804c1a0dd288474b8806f9c364bfd5ab1567e6fd8c9b9",
           "response": {
             "outcome": "success",
             "text": "### Item 1 (section: critical)\nVerdict: keep\nReason: Verified against the recorded diff.\n### Item 2 (section: suggestion)\nVerdict: keep\nReason: Verified against the recorded diff.\n"
@@ -4024,7 +4024,7 @@
         {
           "call_id": 2,
           "tool": "Reviewer",
-          "args_sha256": "46748abbbc678fcb3f3a78944fac5509b23e88074891fc821e20544fb2164664",
+          "args_sha256": "419377bf4f3537236777bd191bd4ed60500bdb624ba3fef57cefd922f6673823",
           "response": {
             "review": {
               "items": [],
@@ -4072,7 +4072,7 @@
         {
           "call_id": 2,
           "tool": "Reviewer",
-          "args_sha256": "5edb9e54911caad152bbd0bc7b3594c5e9ee198d80c0e47684a40f715304d71b",
+          "args_sha256": "6c0cb7d4989dfd925673e97446a4b7911b9d11be24ec3963fb81edeb1db5ed7a",
           "response": {
             "review": {
               "items": [
@@ -4104,7 +4104,7 @@
         {
           "call_id": 3,
           "tool": "Task",
-          "args_sha256": "cbf4bc9939ba0789355eff92797a72582b3b008cc609a5426f7fc547d392de9e",
+          "args_sha256": "4548ea184e2e0e6cd4cb03220e7a46d5806619b15b81493e9fd617831f1ec8fa",
           "response": {
             "outcome": "success",
             "text": "### Item 1 (section: critical)\nVerdict: keep\nReason: Verified against the recorded diff.\n### Item 2 (section: suggestion)\nVerdict: keep\nReason: Verified against the recorded diff.\n"
@@ -4195,7 +4195,7 @@
         {
           "call_id": 4,
           "tool": "Reviewer",
-          "args_sha256": "229c2863346aca4efba73d25ade641f18b646694ab6b8c588bf51b6c98a2575e",
+          "args_sha256": "4d465b0056f457af56decdd118e5647c3b746d4de8f217dab8a5599a0bb2b69d",
           "response": {
             "review": {
               "items": [
@@ -4267,7 +4267,7 @@
         {
           "call_id": 5,
           "tool": "Task",
-          "args_sha256": "824a94821e83755bc091be9d380737a28e645dddd2574814d6708891cda6993c",
+          "args_sha256": "afcd49be315a3dc1e44434664b6ff68b2f0c46c61b114a5480d1a75d585af45a",
           "response": {
             "outcome": "success",
             "text": "### Item 1 (section: critical)\nVerdict: keep\nReason: Verified against the recorded diff.\n### Item 2 (section: suggestion)\nVerdict: keep\nReason: Verified against the recorded diff.\n"

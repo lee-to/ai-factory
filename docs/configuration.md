@@ -631,6 +631,8 @@ for syntax, native policy behavior, and the package-default reconciliation limit
 
 `agentFileSources` records bundled or extension ownership. `loadConfig()` still reads legacy Claude-only `subagentsDir`, `installedSubagents`, and `managedSubagents` keys; new saves use the universal names and backfill sources when bundled inventory or installed extension manifests provide evidence.
 
+For Codex, see the [bundled agents and their default models](subagents.md#codex-cli-bundled-agents).
+
 Extension-provided agent files can target non-Claude runtimes such as Codex. Those files are often bounded helper workers (for example, one-shot reviewers or plan polishers), not automatic equivalents of the bundled Claude coordinator agents. Documentation and prompts should describe those support boundaries explicitly instead of implying full parity across runtimes.
 
 AI Factory copies those runtime-specific agent files verbatim; runtime-local keys such as `model`, `model_reasoning_effort`, `sandbox_mode`, and `developer_instructions` belong in the agent file itself rather than in `.ai-factory.json` or workflow prompts. For bounded Codex helpers, prefer read-only advisory workers unless the runtime-native agent truly owns writes to a specific artifact.
@@ -795,6 +797,7 @@ When running `ai-factory upgrade`:
 ### Native Agent File and Custom Rule Protection
 
 - **Init and Update**: `ai-factory init` and `ai-factory update` detect pre-existing untracked files in `.agents/agents/` and `.agents/rules/`. Untracked user files and locally modified files are preserved with a warning and never overwritten.
+- **Branch creation** follows `/aif-plan` mode, Git settings and Handoff branch preparation. Update refreshes unmodified 2.24 guardrails.
 - **Artifact Language Compliance**: Guardrail rules installed in `.agents/rules/aif-guardrails.md` defer generated artifact language to `language.artifacts` in `.ai-factory/config.yaml` (defaulting to English if unspecified), while maintaining code, identifiers, and technical syntax in English, and deferring user communication to `language.ui`.
 
 ## `.ai-factory/config.yaml` — User Preferences
@@ -862,7 +865,7 @@ warmup:
 workflow:
   explore_mode: regular            # regular | ultra; explicit mode wins
   plan_mode: ask                   # ask | fast | full | ultra; explicit mode wins
-  improve_check: false             # true enables +check; --no-check overrides once
+  improve_check: false             # Codex requires explicit +check even when true
   fix_mode: ask                    # ask | now | plan; --fix-now / --plan-first wins
   fix_patch: true                  # learning patch; --patch / --no-patch wins
   # roadmap_next_mode: full        # optional; otherwise concrete plan_mode or ultra
@@ -1011,7 +1014,7 @@ AI Factory can configure these MCP servers:
 | Chrome Devtools | Browser inspection, debugging, performance | - |
 | Playwright | Browser automation, web testing | - |
 
-Configuration saved to agent's settings file (e.g. `.mcp.json` for Claude Code and Universal / Other, `.cursor/mcp.json` for Cursor, `.vscode/mcp.json` for GitHub Copilot, `.roo/mcp.json` for Roo Code, `.kilocode/mcp.json` for Kilo Code, `opencode.json` for OpenCode, `.codex/config.toml` for Codex app, `.agents/mcp_config.json` for Antigravity).
+Configuration saved to agent's settings file (e.g. `.mcp.json` for Claude Code and Universal / Other, `.cursor/mcp.json` for Cursor, `.vscode/mcp.json` for GitHub Copilot, `.roo/mcp.json` for Roo Code, `.kilocode/mcp.json` for Kilo Code, `opencode.json` for OpenCode, `.zcode/config.json` for ZCode, `.codex/config.toml` for Codex app, `.agents/mcp_config.json` for Antigravity).
 
 ### Runtime Format Contract
 
@@ -1021,6 +1024,7 @@ Source of truth for runtime MCP shapes and wrapper examples:
 Quick key mapping:
 - Standard MCP runtimes (including Antigravity in `.agents/mcp_config.json`) use `mcpServers.<server>`
 - OpenCode uses `mcp.<server>`
+- ZCode uses `mcp.servers.<server>` in `.zcode/config.json`
 - GitHub Copilot uses `servers.<server>`
 - Codex app uses TOML tables under `mcp_servers.<server>`
 

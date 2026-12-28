@@ -183,6 +183,7 @@ workflow:
 
   # Run /aif-improve's +check validation by default.
   # Boolean: true or false. +check enables it; --no-check disables it once.
+  # Codex requires explicit +check even when this setting is true.
   # --list always skips refinement and validation.
   improve_check: false
 

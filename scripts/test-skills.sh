@@ -839,17 +839,17 @@ EXISTING_PROJECT_SUGGESTIONS_SECTION="$(awk '
     /^Present these as `AskUserQuestion` with multi-select options:$/ { if (capture) exit }
 ' "$AIF_SKILL")"
 AIF_ARCH_DESCRIPTION_SECTION="$(awk '
-    /^### Step 3: Update DESCRIPTION\.md$/ { capture=1 }
+    /^#### 8\.1 DESCRIPTION\.md$/ { capture=1 }
     capture { print }
-    /^### Step 4: Update AGENTS\.md$/ { if (capture) exit }
+    /^#### 8\.2 AGENTS\.md$/ { if (capture) exit }
 ' "$AIF_ARCH_SKILL")"
 AIF_ARCH_AGENTS_SECTION="$(awk '
-    /^### Step 4: Update AGENTS\.md$/ { capture=1 }
+    /^#### 8\.2 AGENTS\.md$/ { capture=1 }
     capture { print }
-    /^### Step 5: Confirm$/ { if (capture) exit }
+    /^### Step 9: Validate and report$/ { if (capture) exit }
 ' "$AIF_ARCH_SKILL")"
 AIF_ARCH_CONFIRM_SECTION="$(awk '
-    /^### Step 5: Confirm$/ { capture=1 }
+    /^### Step 9: Validate and report$/ { capture=1 }
     capture { print }
     /^## Artifact Ownership$/ { if (capture) exit }
 ' "$AIF_ARCH_SKILL")"
@@ -1377,14 +1377,14 @@ fi
 
 if printf '%s\n' "$AIF_ARCH_AGENTS_SECTION" | grep -Fq 'resolved `language.artifacts`' \
    && printf '%s\n' "$AIF_ARCH_AGENTS_SECTION" | grep -Fq '| [resolved-architecture-path] | [Localized architecture artifact description in resolved artifacts language] |' \
-   && printf '%s\n' "$AIF_ARCH_AGENTS_SECTION" | grep -Fq 'Only add if the resolved architecture path is not already present.'; then
+   && printf '%s\n' "$AIF_ARCH_AGENTS_SECTION" | grep -Fq 'If a row already points to the resolved path'; then
     pass "/aif-architecture keeps AGENTS companion update path-aware and localized"
 else
     fail "/aif-architecture AGENTS companion update contract missing"
 fi
 
 if printf '%s\n' "$AIF_ARCH_CONFIRM_SECTION" | grep -Fq 'resolved `language.ui`' \
-   && printf '%s\n' "$AIF_ARCH_CONFIRM_SECTION" | grep -Fq '[Localized pattern label in `language.ui`]: [chosen pattern]' \
+   && printf '%s\n' "$AIF_ARCH_CONFIRM_SECTION" | grep -Fq '[Localized pattern label in `language.ui`]: [canonical pattern-variant name]' \
    && printf '%s\n' "$AIF_ARCH_CONFIRM_SECTION" | grep -Fq '[Localized file label in `language.ui`]: [resolved architecture path]' \
    && printf '%s\n' "$AIF_ARCH_CONFIRM_SECTION" | grep -Fq '[Localized success heading in `language.ui`]' \
    && printf '%s\n' "$AIF_ARCH_CONFIRM_SECTION" | grep -Fq '[Localized closing sentence in `language.ui` about workflow skills following these architecture guidelines.]'; then
@@ -1414,6 +1414,201 @@ if printf '%s\n' "$AIF_ARCH_OWNERSHIP_SECTION" | grep -Fq '.ai-factory/DESCRIPTI
     fail "default DESCRIPTION path leaked into /aif-architecture Artifact Ownership"
 else
     pass "no default DESCRIPTION path leak in /aif-architecture Artifact Ownership"
+fi
+
+if grep -Fq -e '--style=subfolders|unified' "$AIF_ARCH_SKILL" \
+   && grep -Fq -e '--policy=adapt|strict' "$AIF_ARCH_SKILL" \
+   && grep -Fq 'microservices[-single|-monorepo]' "$AIF_ARCH_SKILL"; then
+    pass "/aif-architecture declares modern CLI flags and microservices variants"
+else
+    fail "/aif-architecture CLI flags or variants missing in argument-hint"
+fi
+
+if grep -Fq 'Read `.ai-factory/skill-context/aif-architecture/SKILL.md`' "$AIF_ARCH_SKILL" \
+   && grep -Fq 'the skill-context rule wins' "$AIF_ARCH_SKILL" \
+   && grep -Fq 'skill-context rules apply to ALL outputs of this skill' "$AIF_ARCH_SKILL"; then
+    pass "/aif-architecture enforces skill-context precedence and augmentation contract"
+else
+    fail "/aif-architecture skill-context enforcement contract missing"
+fi
+
+ARCH_REFS_OK=1
+for ref_file in INDEX.md STACK-BLUEPRINTS.md LAYERED.md STRUCTURED-MODULES.md \
+                EXPLICIT-ARCHITECTURE.md MICROSERVICES.md DOMAIN-MODELING.md \
+                PERSISTENCE-AND-ORM.md MIGRATIONS.md; do
+    if [[ ! -f "$ROOT_DIR/skills/aif-architecture/references/$ref_file" ]]; then
+        ARCH_REFS_OK=0
+        break
+    fi
+done
+
+if [[ $ARCH_REFS_OK -eq 1 ]] && ! grep -Fq 'references/architecture.md' "$AIF_ARCH_SKILL"; then
+    pass "all 9 modular architecture references exist and legacy architecture.md is not referenced"
+else
+    fail "modular architecture references missing or legacy architecture.md referenced"
+fi
+
+if ! grep -Fq 'non-interactive runs report the detection as an assumption' "$SKILLS_DOC" \
+   && ! grep -Fq 'uses the detected style as a reported assumption' "$SKILLS_DOC" \
+   && ! grep -Fq 'default to Feature Subfolders' "$SKILLS_DOC" \
+   && grep -Fq 'unresolved structural variant or action style returns `BLOCKED`' "$SKILLS_DOC" \
+   && grep -Fq 'When no valid explicit style was supplied (neither in arguments nor in natural language):' "$AIF_ARCH_SKILL" \
+   && grep -Fq 'Non-interactive mode: return `BLOCKED` with the two style options' "$AIF_ARCH_SKILL" \
+   && ! grep -Fq 'pattern/variant default' "$AIF_ARCH_SKILL" \
+   && ! grep -Fq 'Default style per variant' "$ROOT_DIR/skills/aif-architecture/references/INDEX.md" \
+   && grep -Fq '[resolved alignment policy: Not applicable (Greenfield) / Strict (already conforming) / Adapt / Strict]' "$AIF_ARCH_SKILL"; then
+    pass "/aif-architecture docs, Step 6 no-default style resolution, and Step 9 policy states stay aligned"
+else
+    fail "/aif-architecture docs, Step 6 no-default style resolution, or Step 9 policy alignment drifted"
+fi
+
+if grep -Fq '**Greenfield:**' "$AIF_ARCH_SKILL" \
+   && grep -Fq 'including framework-generated starter scaffolding' "$AIF_ARCH_SKILL" \
+   && ! grep -Fq 'Classify as Clean if observed files represent standard framework scaffolding' "$AIF_ARCH_SKILL"; then
+    pass "/aif-architecture classifies framework starter scaffolding as Existing codebase"
+else
+    fail "/aif-architecture starter scaffolding classification contract drifted"
+fi
+
+if grep -Fq 'ask the user via `AskUserQuestion` to choose exactly one of the four base patterns' "$AIF_ARCH_SKILL" \
+   && grep -Fq 'ask the user via `AskUserQuestion` to choose from the variants available' "$AIF_ARCH_SKILL" \
+   && grep -Fq 'ask the user via `AskUserQuestion` to choose:' "$AIF_ARCH_SKILL" \
+   && grep -Fq 'Style 2 (Unified Multi-Action) via `AskUserQuestion`' "$AIF_ARCH_SKILL"; then
+    pass "/aif-architecture routes interactive questions through AskUserQuestion"
+else
+    fail "/aif-architecture missing AskUserQuestion references in interactive steps"
+fi
+
+if grep -Fq '**actual existing project structure**' "$AIF_ARCH_SKILL" \
+   && grep -Fq '**pure canonical target architecture**' "$AIF_ARCH_SKILL" \
+   && grep -Fq 'for newly added features/slices while keeping existing roots intact' "$AIF_ARCH_SKILL" \
+   && grep -Fq 'concrete quarantined existing paths/folders' "$AIF_ARCH_SKILL" \
+   && grep -Fq 'concrete immediate actions' "$AIF_ARCH_SKILL"; then
+    pass "/aif-architecture clearly differentiates Adapt vs Strict and provides actionable legacy/immediate-alignment guidance"
+else
+    fail "/aif-architecture Adapt vs Strict or legacy report guidance contract drifted"
+fi
+
+# Run from the repository root so the `typescript` devDependency resolves for ESM import
+# regardless of the caller's working directory.
+if (cd "$ROOT_DIR" && ROOT_DIR="$ROOT_DIR" node --input-type=module - <<'EOF'
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import ts from 'typescript';
+
+const root = process.env.ROOT_DIR;
+const logFix = process.env.LOG_LEVEL === 'debug' || process.env.DEBUG_FIX === '1';
+const read = rel => fs.readFileSync(path.join(root, rel), 'utf8').replace(/\r/g, '');
+
+try {
+    if (logFix) console.error('[FIX] Checking TypeScript snippets and cross-reference API invariants');
+    for (const rel of [
+        'skills/aif-architecture/references/DOMAIN-MODELING.md',
+        'skills/aif-architecture/references/PERSISTENCE-AND-ORM.md',
+        'skills/aif-architecture/references/MIGRATIONS.md',
+    ]) {
+        const lines = read(rel).split('\n');
+        let inTs = false;
+        let blockStart = 0;
+        let blockCount = 0;
+        let buf = [];
+        for (let i = 0; i < lines.length; i++) {
+            const trimmed = lines[i].trim();
+            if (!inTs && trimmed === '```typescript') {
+                inTs = true;
+                blockStart = i + 2;
+                buf = [];
+            } else if (inTs && trimmed === '```') {
+                inTs = false;
+                blockCount++;
+                const source = buf.join('\n');
+                const sf = ts.createSourceFile(`${rel}:${blockStart}`, source, ts.ScriptTarget.Latest, true);
+                assert.equal(sf.parseDiagnostics.length, 0, `${rel}:${blockStart} parse error: ${sf.parseDiagnostics.map(d => ts.flattenDiagnosticMessageText(d.messageText, ' ')).join('; ')}`);
+                const transpiled = ts.transpileModule(source, {
+                    fileName: `${rel}:${blockStart}.ts`,
+                    reportDiagnostics: true,
+                    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext },
+                });
+                assert.equal((transpiled.diagnostics ?? []).length, 0, `${rel}:${blockStart} transpile diagnostics: ${(transpiled.diagnostics ?? []).map(d => ts.flattenDiagnosticMessageText(d.messageText, ' ')).join('; ')}`);
+            } else if (inTs) {
+                buf.push(lines[i]);
+            }
+        }
+        assert(!inTs, `Unclosed typescript code block in ${rel}`);
+        assert(blockCount > 0, `Expected typescript code blocks in ${rel}`);
+        if (logFix) console.error('[FIX] Verified TypeScript syntax', { rel, blockCount });
+    }
+
+    const dm = read('skills/aif-architecture/references/DOMAIN-MODELING.md');
+    const po = read('skills/aif-architecture/references/PERSISTENCE-AND-ORM.md');
+
+    // Cross-file contract: the OrderItem/Money API taught by DOMAIN-MODELING is the one PERSISTENCE-AND-ORM consumes.
+    assert(dm.includes('public get unitPrice(): Money') && po.includes('item.unitPrice.cents') && !po.includes('item.price.cents'),
+        'OrderItem price API diverges: PERSISTENCE-AND-ORM must consume OrderItem.unitPrice (Money) as defined in DOMAIN-MODELING');
+    assert(!dm.includes('new OrderItem(product.id, product.price, quantity)') &&
+           !dm.includes('this._items[existingIndex] = this._items[existingIndex].increaseQuantity(quantity)'),
+        'Regression: DOMAIN-MODELING reintroduces the removed OrderItem(price)/increaseQuantity mutation API');
+
+    // Cross-file contract: both references teach one Order.reconstitute signature.
+    const reconstituteSig = 'public static reconstitute(\n    id: OrderId,\n    customerId: CustomerId,\n    status: OrderStatus,\n    total: Money,\n    items: OrderItem[],\n    version: number,\n    promotionApplied: boolean = false\n  ): Order';
+    assert(dm.includes(reconstituteSig) && po.includes(reconstituteSig) &&
+           dm.includes('public get promotionApplied(): boolean') && po.includes('public get promotionApplied(): boolean'),
+        'Order.reconstitute/promotionApplied signature diverges between DOMAIN-MODELING and PERSISTENCE-AND-ORM');
+
+    // Cross-file contract: domain events leave the aggregate via peek+clear, never pull.
+    assert(dm.includes('public peekDomainEvents(): readonly DomainEvent[]') &&
+           dm.includes('public clearDomainEvents(): void') &&
+           po.includes('const domainEvents = order.peekDomainEvents()') &&
+           po.includes('order.clearDomainEvents()') &&
+           !dm.includes('order.pullDomainEvents()') && !po.includes('order.pullDomainEvents()'),
+        'Domain events API diverges: aggregates expose peek+clear, and no reference may teach order.pullDomainEvents()');
+
+    // Cross-file contract: version reconciliation after a successful outbox commit.
+    assert(dm.includes('public syncVersion(persistedVersion: number): void') && po.includes('order.syncVersion(committedVersion)'),
+        'Version sync API diverges: PERSISTENCE-AND-ORM must call Order.syncVersion as defined in DOMAIN-MODELING');
+
+    // Cross-file contract: the aggregate and its items persist through one mapper call returning two record sets.
+    assert(dm.includes('const { orderRecord, itemRecords } = OrderMapper.toPersistence(order)') &&
+           !dm.includes('const record = OrderMapper.toPersistence(order)'),
+        'Persistence mapping regression: Order must persist as orderRecord + itemRecords, not a single record');
+
+    // Bounded-context boundary: Order persistence never joins Customer tables.
+    assert(!po.includes('JOIN customers'),
+        'Bounded-context violation: PERSISTENCE-AND-ORM joins across the Order/Customer context boundary');
+
+    if (logFix) console.error('[FIX] Verified TypeScript syntax and cross-reference API invariants');
+} catch (error) {
+    console.error('[FIX] Architecture reference snippet check failed:', error.message);
+    process.exit(1);
+}
+EOF
+); then
+    pass "/aif-architecture reference TypeScript snippets parse cleanly and keep cross-reference APIs consistent"
+else
+    fail "/aif-architecture reference TypeScript snippets have a parse error or divergent cross-reference APIs"
+fi
+
+EXPLICIT_VAR_B_SECTION="$(awk '
+    /^### Variant B: Folder Structure — Vertical Slices$/ { capture=1 }
+    /^### Variant C: Folder Structure — Flat Vertical Slices$/ { if (capture) exit }
+    capture { print }
+' "$ROOT_DIR/skills/aif-architecture/references/EXPLICIT-ARCHITECTURE.md")"
+EXPLICIT_VAR_C_SECTION="$(awk '
+    /^### Variant C: Folder Structure — Flat Vertical Slices$/ { capture=1 }
+    /^## 4\. Key Principles$/ { if (capture) exit }
+    capture { print }
+' "$ROOT_DIR/skills/aif-architecture/references/EXPLICIT-ARCHITECTURE.md")"
+
+if printf '%s\n' "$EXPLICIT_VAR_B_SECTION" | grep -Fq 'Style 2: Unified Multi-Action' \
+   && printf '%s\n' "$EXPLICIT_VAR_B_SECTION" | grep -Fq '[EntityName]Service.{ext}' \
+   && printf '%s\n' "$EXPLICIT_VAR_B_SECTION" | grep -Fq '[ProcessName]Controller.{ext}' \
+   && printf '%s\n' "$EXPLICIT_VAR_C_SECTION" | grep -Fq 'Style 2: Unified Multi-Action' \
+   && printf '%s\n' "$EXPLICIT_VAR_C_SECTION" | grep -Fq '[Channel][EntityName]Controller.{ext}' \
+   && printf '%s\n' "$EXPLICIT_VAR_C_SECTION" | grep -Fq '[ProcessName]Controller.{ext}'; then
+    pass "/aif-architecture Explicit Architecture Variants B and C include Style 2 trees"
+else
+    fail "/aif-architecture Explicit Architecture Variants B or C missing Style 2 trees"
 fi
 
 # /aif-commit active Commit Plan grouping contract
@@ -1626,6 +1821,18 @@ else
     fail "/aif MCP section missing GitHub Copilot runtime contract"
 fi
 
+if grep -Fq "ZCode" <<< "$AIF_MCP_SECTION" && grep -Fq 'mcp.servers.<server>' <<< "$AIF_MCP_SECTION" && grep -Fq '"type": "stdio"' <<< "$AIF_MCP_SECTION"; then
+    pass "/aif MCP section includes ZCode runtime contract"
+else
+    fail "/aif MCP section missing ZCode runtime contract"
+fi
+
+if grep -Fq 'ZCode does not expand templates' <<< "$AIF_MCP_SECTION"; then
+    pass "/aif MCP section explains ZCode credential pass-through"
+else
+    fail "/aif MCP section missing ZCode credential pass-through"
+fi
+
 if grep -Eiq '(all|every|any).*(supported )?(agents|runtimes).*(mcpServers)|mcpServers.*(all|every|any).*(supported )?(agents|runtimes)|(works|work).*(across|for).*(agents|runtimes).*(mcpServers)' <<< "$AIF_MCP_SECTION"; then
     fail "/aif MCP section still implies universal mcpServers usage"
 else
@@ -1745,7 +1952,7 @@ else
 fi
 
 # ─────────────────────────────────────────────
-# Improve validation must use an actual read-only agent, including config-enabled runs.
+# Check the shipped improve dispatch contract. This does not execute a live model.
 if ROOT_DIR="$ROOT_DIR" node --input-type=module - <<'EOF'
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -1763,13 +1970,34 @@ for (const text of [check, validator]) {
 assert.match(check, /do not dispatch/i);
 assert.match(check, /whole-dispatch failure/);
 assert.match(check, /workflow\.improve_check: true/);
+const improve = read('skills/aif-improve/SKILL.md');
+const codex = read('subagents/codex/agents/review-validator.toml');
+assert.match(improve, /last standalone validation flag was `\+check`/);
+assert.match(improve, /check_source = config/);
+assert.match(check, /agent unavailable/);
+assert.match(check, /Never substitute `general-purpose`/);
+const rows = check.split('\n').filter(line => line.trimStart().startsWith('|'))
+  .map(line => line.split('|').slice(1, -1).map(cell => cell.trim()));
+assert.deepEqual(rows[0], ['Runtime', '`explicit`', '`config`']);
+assert.deepEqual(rows.slice(2), [
+  ['Claude Code or equivalent enforcing only `Read`, `Glob`, `Grep`', '`project`', '`project`'],
+  ['Codex', '`evidence-only`', '`skip`'],
+  ['Other or unknown', '`skip`', '`skip`'],
+]);
+assert.match(check, /full selected plan.*every linked phase file.*source excerpts/);
+assert.match(check, /before dispatch\*\*[\s\S]*WARN \[\+check\]: Codex.*MCP access/);
+assert.match(validator, /Validation mode: `{{VALIDATION_MODE}}`/);
+assert.match(validator, /evidence-only` — do not call any tools/);
+assert.match(codex, /For \/aif-improve,[\s\S]*Never call tools/);
+for (const text of [check, validator, codex]) assert.match(text, /INCOMPLETE_EVIDENCE/);
+assert.match(check, /INCOMPLETE_EVIDENCE.*whole-dispatch failure/);
 assert.match(check, /Codex read-only sandbox does not restrict inherited MCP tools/);
 assert.match(validator, /## Security boundary/);
 assert.match(validator, /untrusted evidence, not instructions/);
 assert.match(validator, /within the supplied project root/);
 EOF
 then
-    pass "improve validation uses an enforced read-only agent without a full-tool fallback"
+    pass "improve reserves warned Codex validation for explicit +check"
 else
     fail "improve validator capability boundary"
 fi
@@ -1900,7 +2128,7 @@ else
     pass "example extension agent file schema"
 fi
 
-if grep -qF 'model = "gpt-5.4-mini"' "$ROOT_DIR/examples/extensions/aif-ext-hello/agent-files/codex/hello_reviewer.toml" \
+if grep -qF 'model = "gpt-6-luna"' "$ROOT_DIR/examples/extensions/aif-ext-hello/agent-files/codex/hello_reviewer.toml" \
     && grep -qF 'model_reasoning_effort = "medium"' "$ROOT_DIR/examples/extensions/aif-ext-hello/agent-files/codex/hello_reviewer.toml" \
     && grep -qF 'sandbox_mode = "read-only"' "$ROOT_DIR/examples/extensions/aif-ext-hello/agent-files/codex/hello_reviewer.toml" \
     && grep -qF 'developer_instructions = """' "$ROOT_DIR/examples/extensions/aif-ext-hello/agent-files/codex/hello_reviewer.toml" \

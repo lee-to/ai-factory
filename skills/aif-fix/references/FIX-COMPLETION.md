@@ -15,9 +15,8 @@ The Step 5 and After Fixing output templates define structure only. Render all h
 The issue was: [brief explanation]
 Fixed by: [what was changed]
 
-### Logging Added
-The fix includes logging with prefix `[FIX]`.
-Please test and share any logs if issues persist.
+### Diagnostics
+[Safe diagnostic changes or "unchanged". Request only redacted evidence if needed.]
 
 ### Recommended: Add More Test Coverage
 

@@ -129,6 +129,9 @@ Explore ideas, constraints, and trade-offs before planning:
 - Best when the problem is still fuzzy: requirements unclear, trade-offs unresolved, or you want to inspect the codebase before choosing a direction
 
 ### `/aif-plan [fast|full|full-stay|ultra] <description>`
+
+With tests enabled and a runnable test boundary, planning recommends task-based TDD for business rules, money, security, parsers and API behavior. Layout, docs and configuration-only work generally use implementation-first. Handoff applies the recommendation to unspecified preferences. Explicit choices and project requirements take precedence.
+
 Plans implementation for a feature or task:
 ```
 /aif-plan Add user authentication with OAuth       # Uses config, otherwise asks which mode
@@ -316,7 +319,6 @@ Refine an existing plan with a second iteration:
 - Removes redundant tasks
 - Surfaces useful-but-out-of-scope tasks in a separate "💡 Out of scope" report section (the skill does not save them anywhere — the user decides what to do with the idea)
 - Shows improvement report and asks for approval before applying
-- Validation uses the bundled `review-validator` only on runtimes enforcing its `Read`, `Glob`, `Grep` tool allowlist (currently Claude Code). If unavailable or unenforced, including Codex's sandbox-only boundary, it keeps all findings and reports `WARN [+check]`; it never falls back to a full-tool agent. This also applies to `workflow.improve_check: true`.
 - If no plan found — suggests running `/aif-plan` (feature/task) or `/aif-fix` (bugfix) first
 
 **Mandatory meaning preservation**
@@ -326,7 +328,9 @@ Refine an existing plan with a second iteration:
 
 **Optional validation (`+check`)**
 - `workflow.improve_check: true` enables validation by default; `--no-check` disables it for one invocation. Explicit flags override config; if both flags are supplied, the last one wins.
-- After Step 4 the skill dispatches a single fresh-context, allowlisted `review-validator` subagent that re-reads cited files and judges each finding from the `missing`, `improvements`, `removals`, and `out_of_scope` groups
+- Claude Code enforces `Read`, `Glob`, `Grep` for both explicit and configured validation.
+- In Codex, run `$aif-improve @docs/orchestration/PLAN.md +check` to request validation. The skill warns before dispatch because the agent inherits session permissions and MCP access. It instructs the agent to use only the supplied plan and source excerpts. Codex does not enforce that restriction. Config alone skips validation with a warning.
+- After Step 4, one fresh-context `review-validator` judges the `missing`, `improvements`, `removals`, and `out_of_scope` findings. If the role is unavailable or the Codex evidence is incomplete, the skill keeps the findings and warns without substituting another agent.
 - Invented findings disappear, partially-correct ones are rewritten in place, real findings stay untouched; the `🔗 Dependency Fixes` group is recomputed against the filtered task list afterwards and is not sent to the validator
 - The Step 5 Summary block gains two extra lines — `Hidden by +check: N` and `Adjusted by +check: M`; if the validator call fails entirely, no counters are printed and a single `WARN [+check]` line is appended instead
 - Validation flags and the configured default are silently ignored with `--list` (no refinement to validate)
@@ -360,6 +364,8 @@ Runs a strict iterative Reflex Loop with phase-based execution and quality gates
 - Full protocol and schemas: [Reflex Loop](loop.md), including [phase dispatch and resume](loop.md#phase-dispatch-and-resume)
 
 ### `/aif-implement`
+
+Planning and inline implementation default to `standard` logging. The saved plan controls implementation and verification. `minimal` allows WARN/ERROR only, `standard` adds key INFO events and `verbose` enables targeted DEBUG diagnostics. Reuse project logging at useful boundaries, exclude sensitive data and avoid routine instrumentation in tests and pure functions.
 Executes the plan:
 ```
 /aif-implement        # Continue from where you left off
@@ -384,7 +390,7 @@ Executes the plan:
   - Mutually exclusive with `@plan-file`, `status`, and task id
   - Skips `TaskList` / checkbox updates, does **not** create `FIX_PLAN.md` or `paths.patches` entries (use `/aif-fix` for bugs, not this flag)
   - Loads the same project context as regular mode (config, `DESCRIPTION.md`, `ARCHITECTURE.md`, rules, skill-context)
-  - Tests are written only if the description explicitly asks for them, or if existing project conventions / touched code paths clearly require them
+  - Inline changes to business logic, money, security, parsers and APIs get a focused behavioral test by default. Explicit choices and project rules take precedence. Without a harness, report a bounded reproduction or the verification gap.
   - Redirects to `/aif-plan fast <description>` when the description looks too broad for a one-shot task
   - Optional `--docs=yes|no|warn` (default: `warn`) — `yes` runs the docs checkpoint via `/aif-docs`, `no` silences the warn line, `warn` emits `WARN [docs]` only
   - Supports Handoff via `HANDOFF_TASK_ID` env var with a synthetic `- [ ] <description>` plan pushed through `handoff_push_plan`; when `HANDOFF_TASK_ID` is unset, MCP sync is skipped entirely
@@ -439,10 +445,10 @@ Bug fix with optional plan-first mode:
 - Investigates codebase to find root cause
 - When a bug needs regression coverage, follows the Canonical Regression-First Policy before implementation: create or identify a regression check, handle no-regression-check or non-reproducible fallbacks, then preserve the same check for verification
 - The Canonical Regression-First Policy is defined in `skills/aif-fix/SKILL.md`
-- Applies fix WITH logging (`[FIX]` prefix for easy filtering)
+- Reuses the project logger where useful. Fixes need no special log prefix. Regression checks provide verification.
 - Reruns the same regression check after the fix when available, then suggests any useful extra coverage
-- Creates a **self-improvement patch** in `paths.patches` (default: `.ai-factory/patches/`) after a completed fix unless `workflow.fix_patch: false` or `--no-patch` disables it. `--patch` enables it once. The last flag wins independently for mode and patch policy; overrides are not saved. Disabling patches preserves existing patches and all verification, logging, Handoff, and cleanup steps.
-- User-facing fix summaries use `language.ui`; `FIX_PLAN.md` and patch artifacts use `language.artifacts` while preserving `[FIX]`, commands, paths, identifiers, raw errors, and patch tags according to `language.technical_terms`
+- Creates a **self-improvement patch** in `paths.patches` (default: `.ai-factory/patches/`) after a completed fix unless `workflow.fix_patch: false` or `--no-patch` disables it. `--patch` enables it once. The last flag wins independently for mode and patch policy; overrides are not saved. Disabling patches preserves existing patches and all verification, applicable logging, Handoff, and cleanup steps.
+- User-facing fix summaries use `language.ui`; `FIX_PLAN.md` and patch artifacts use `language.artifacts` while preserving existing log prefixes, commands, paths, identifiers, raw errors, and patch tags according to `language.technical_terms`
 
 **Plan-first mode** — for complex bugs or when you want to review the approach:
 ```
@@ -564,19 +570,36 @@ Typical sequence when both are useful:
 
 For the workflow view of where these fit, see [Development Workflow](workflow.md).
 
-### `/aif-architecture [explicit|structured|microservices|layers]`
+### `/aif-architecture [layers | structured[-layers|-vertical] | explicit[-layers|-vertical|-flat] | microservices[-single|-monorepo] | clean | ddd | monolith | vertical] [--style=subfolders|unified] [--policy=adapt|strict]`
 Generates architecture guidelines tailored to your project:
 ```
 /aif-architecture           # Analyze project and recommend
-/aif-architecture explicit-layers # Use Explicit Architecture (Technical Layer)
+/aif-architecture layers    # Use Layered Architecture
+/aif-architecture explicit-layers # Use Explicit Architecture (Architectural Layers)
 /aif-architecture explicit-vertical # Use Explicit Architecture (Vertical Slices By Entity)
+/aif-architecture explicit-vertical --style=subfolders # Vertical Slices with Feature Subfolders
+/aif-architecture explicit-vertical --style=unified    # Vertical Slices with Unified Multi-Action
 /aif-architecture explicit-flat # Use Explicit Architecture (Flat Vertical Slice - Simplified)
-/aif-architecture explicit  # Asks the user which folder structure variant to use (3 options)
-/aif-architecture structured-layers # Use Structured Modules (Technical Layer)
+/aif-architecture explicit-layers --policy=strict # Strict architecture (quarantine legacy) on existing project
+/aif-architecture structured-layers # Use Structured Modules (Technical Layers)
 /aif-architecture structured-vertical # Use Structured Modules (Vertical Slices By Entity)
+/aif-architecture structured-vertical --policy=adapt # Adapt architecture to existing project structure
 /aif-architecture structured # Asks the user which folder structure variant to use
+/aif-architecture microservices-single # Use Microservices (Single Service Repository)
+/aif-architecture microservices-monorepo # Use Microservices (Monorepo)
+/aif-architecture microservices # Asks the user which repository structure variant to use
+/aif-architecture structured --policy=adapt # Pattern + adapt policy; detects existing variant to confirm interactively
 ```
-*Note: `clean`, `ddd`, `monolith`, and `vertical` are legacy aliases mapped to current patterns for backward compatibility.*
+**Notes & Flags:**
+- **Legacy aliases:** `clean`, `ddd`, `monolith`, and `vertical` map to current patterns.
+- **Action organization style (`--style=subfolders|unified`):** Required for every pattern except Layered (`subfolders` = Feature Subfolders, `unified` = Unified Multi-Action; takes one value).
+- **Alignment policy (`--policy=adapt|strict`):** Pre-selects the alignment policy on existing codebases when discrepancies exist (ignored as a no-op on a conforming codebase; takes one value).
+- **Existing-codebase detection:** When evidence is unambiguous, the survey detects the de-facto structural variant and action style for interactive confirmation.
+- **Non-interactive mode:**
+  - An unresolved structural variant or action style returns `BLOCKED` (detection does not authorize a material architecture choice).
+  - Any other unresolved material decision returns a `BLOCKED` payload.
+
+**How it works:**
 - Reads the resolved description artifact for project context
 - Recommends architecture pattern based on team size, domain complexity, and tech stack
 - Reads `.ai-factory/config.yaml` for `paths.description`, `paths.architecture`, `language.ui`, and `language.artifacts`
@@ -779,7 +802,7 @@ Adds project-specific rules and conventions:
 ```
 - Rules are saved to `paths.rules_file` (default: `.ai-factory/RULES.md`) as the axioms artifact
 - **Area rules:** `area:api`, `area:frontend`, `area:backend` - creates `<configured rules dir>/<area>.md` and registers it as `rules.<area>` in `.ai-factory/config.yaml`
-- **Rules hierarchy:** `rules.<area>` > `rules/base.md` > `paths.rules_file`
+- **Rules hierarchy:** `rules.<area>` > `rules.base` > `paths.rules_file`. If `rules.base` is omitted or config is absent, load `.ai-factory/rules/base.md` when present. An explicit `rules.base` replaces this default even if its target is missing.
 - Rules are automatically loaded by `/aif-implement` before task execution
 - Prompts and confirmations use `language.ui`; persisted rule artifacts use `language.artifacts` and preserve stable technical tokens according to `language.technical_terms`
 - Use for coding conventions, naming rules, architectural constraints
@@ -803,6 +826,8 @@ Creates conventional commits:
 - For `feat`/`fix`/`perf`, warns when roadmap milestone linkage is missing
 
 ### `/aif-review [PR number or URL] [+check]`
+
+Review checks new suppressions and weakened tests for lost protection. Repeat passes verify previous fixes when evidence is available. A new Critical requires a concrete trigger and blocking impact, regardless of iteration.
 Reviews staged changes or PR diffs:
 ```
 /aif-review
@@ -838,7 +863,7 @@ Reviews staged changes or PR diffs:
 - For API contract or producer/consumer changes, uses the [API compatibility reference](../skills/aif-review/references/API-COMPATIBILITY.md): pins old/new supported contracts and inspected consumers, checks schema and semantics separately, and records coverage gaps. Findings retain the existing severity/validation/gate contract; the reference does not authorize commands or production access.
 - **Coverage-first finding stage** — the review reports every issue it finds, including uncertain and low-severity ones, instead of pre-filtering to "only important" issues; ranking and filtering happen downstream
 - **Confidence markers** — an uncertain finding ends with `(confidence: low)` or `(confidence: medium)`; high confidence is the default and carries no marker. Confidence is independent of severity: the section still follows impact, so a potential merge-blocker you are unsure about is reported in "Critical Issues" with a marker
-- **Markers are resolved before the gate** — a review that produced any marker runs the `+check` validation automatically, even without the flag, so the published gate never carries an unresolved finding (confirmed → ordinary blocker driving `fail`, refuted → dropped). Marker-free reviews dispatch nothing, keeping `+check` opt-in everywhere else
+- **Confidence and dispatch** — markers trigger automatic validation subject to runtime capabilities. When automatic validation lacks an available validator with an enforced read-only allowlist, dispatch nothing. Keep confidence markers in the human report and warn that the findings are unverified. Marked Suggestions contribute `warn` without a blocker. Each marked Critical counts toward `review-validation-failed`. Preserve established blockers and context gates. With no blockers use `/aif-commit`.
 - Adds read-only context-gate findings (architecture/roadmap/rules) to review output
 - Uses `WARN` for non-blocking context drift and `ERROR` only for explicitly blocking review criteria
 - Appends a final `aif-gate-result` JSON block for Handoff/AIFHub and other orchestrators
@@ -851,7 +876,7 @@ Reviews staged changes or PR diffs:
 - If the PR moves, the result states which snapshot was reviewed; it never mixes the old diff with new context. If the initial snapshot cannot be collected, PR review stops with a source error. See the full [PR source contract](../skills/aif-review/references/PR-SOURCE.md).
 
 **Optional validation (`+check`)**
-- After the review is drafted the skill dispatches a single fresh-context `review-validator` subagent — allowlisted to `Read`, `Glob`, `Grep` on Claude Code — that judges each item from "Critical Issues" and "Suggestions". In PR mode it receives the same pinned diff and source package and cannot supplement them from disk; other modes retain local read-only context. The prompt embeds the reviewed diff verbatim, so the automatic pass requires a runtime-enforced tool restriction, not a prompt instruction; when markers made the pass automatic and that agent is unavailable or its allowlist is not enforced (Codex agents have a read-only sandbox but no tool allowlist), nothing is dispatched and the gate reports the validation failure
+- After the review is drafted the skill dispatches a single fresh-context `review-validator` subagent — allowlisted to `Read`, `Glob`, `Grep` on Claude Code — that judges each item from "Critical Issues" and "Suggestions". In PR mode it receives the same pinned diff and source package and cannot supplement them from disk; other modes retain local read-only context. The prompt embeds the reviewed diff verbatim, so the automatic pass requires a runtime-enforced tool restriction, not a prompt instruction; when markers made the pass automatic and that agent is unavailable or its allowlist is not enforced (Codex agents have a read-only sandbox but no tool allowlist), nothing is dispatched and the capability skip rule above applies
 - Explicit `+check` uses the shared executable `check-workflow.mjs` host protocol for response handling and gate rendering. `npm run test:review-check` executes controlled source/reviewer/validator recordings through that same workflow without inference or live tool fallback; see [replay tests and reports](../skills/aif-review/tests/README.md).
 - Before drafting a PR review, the host independently retrieves pinned config and description through `pr-source.mjs context`. Description excerpts and their source records must match that independent result, including the path resolved from pinned config; recomputed Reviewer hashes cannot substitute for tree evidence. Unsupported excerpts stop the workflow. Each validator item needs exactly one nonempty `Reason`; malformed reasons preserve the original finding and emit a warning.
 - Invented findings are dropped, partially-correct ones are rewritten in place, real findings stay untouched — except confirmed marked findings, which come back through `modify` with the confidence marker removed
