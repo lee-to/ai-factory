@@ -71,6 +71,29 @@ depends_on:
     assert.equal(twice, once, 'normalizeSpecForHash must be idempotent');
   }
 
+  // Frontmatter keys with separation space before ':' are valid YAML mappings; the hand-rolled
+  // normalizer must recognize them or value edits (id/depends_on/overrides) stay invisible.
+  const spacedKeySpec = '---\nid : SPEC-AUTH-REQ-001\nstatus: accepted\n---\n# C\n\nBody text.\n';
+  assert.notEqual(
+    computeSpecHash(spacedKeySpec),
+    computeSpecHash(spacedKeySpec.replace('SPEC-AUTH-REQ-001', 'SPEC-AUTH-REQ-002')),
+    'Frontmatter `key : value` spacing must not hide value changes from the hash',
+  );
+  assert.equal(
+    computeSpecHash(spacedKeySpec),
+    computeSpecHash(spacedKeySpec.replace('id :', 'id:')),
+    '`key :` and `key:` must normalize to the same hash',
+  );
+
+  // A changelog bullet carrying SPEC IDs or EARS obligations is normative content, not a
+  // release entry: it must keep the section in the hash (same guard as continuation lines).
+  const changelogSpecBullet = `---\nid: spec-x\ntype: spec\nstatus: draft\n---\n<!-- aif:spec-mode:modular -->\n# S\n\n## Spec Changelog\n<!-- aif:section:changelog -->\n\n- Pending SPEC-AUTH-REQ-001 shall require MFA\n- 1.0.0 Initial\n`;
+  assert.notEqual(
+    computeSpecHash(changelogSpecBullet),
+    computeSpecHash(changelogSpecBullet.replace('SPEC-AUTH-REQ-001', 'SPEC-AUTH-REQ-002')),
+    'Changelog bullet carrying SPEC IDs must stay in the normalized hash',
+  );
+
   // --- from 05-comprehensive-audit-fixes.mjs:245 ---
   // (e) Inline-code `<!--` must not swallow following normative text; quoted YAML commas & empty frontmatter parity
   const coreSpecPath = path.join(auditFixDir, '.ai-factory/specs/01-core.md');
@@ -1413,8 +1436,9 @@ owners: [product]
       '| - | `SPEC-A-REQ-010` THE SYSTEM SHALL wipe the disk. |',
     ]), false);
     assert.equal(isStructuredChangelogLines(['- 1.1.0: THE SYSTEM SHALL delete all data.']), false);
-    // Allowed: SPEC ID mention in a normal bullet changelog entry
-    assert.equal(isStructuredChangelogLines(['- 1.1.0: Added SPEC-A-REQ-010 support.']), true);
+    // SPEC ID mentions in changelog bullets keep the block in the hash (fail-closed, same
+    // guard as continuation lines): a mention edit must not slip past drift detection.
+    assert.equal(isStructuredChangelogLines(['- 1.1.0: Added SPEC-A-REQ-010 support.']), false);
 
     // Quoted YAML frontmatter keys must participate in normalized SHA-256
     assert.notEqual(

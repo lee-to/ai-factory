@@ -2,7 +2,7 @@
 name: aif-roadmap
 description: Create or update a roadmap with milestones, or build domain-driven specifications and sequence ROADMAP.md. Use when user says "roadmap", "project plan", "milestones", "what to build next", or "specify requirements".
 argument-hint: "[regular | ultra | init | context <slug> | update [<target>] | supersede <target> | promote | accept [<target>] | roadmap-sync | spec-check | audit | status | check | vision]"
-allowed-tools: Read Write Edit Glob Grep Bash(git *) Bash(mkdir *) Bash(shasum -a 256 *) Bash(sha256sum *) Bash(node *roadmap.mjs*) Bash(ai-factory audit-artifacts *) Bash(ai-factory spec *) Skill AskUserQuestion Questions
+allowed-tools: Read Write Edit Glob Grep Bash(git *) Bash(mkdir *) Bash(shasum -a 256 *) Bash(sha256sum *) Bash(node */aif-roadmap/scripts/roadmap.mjs *) Bash(ai-factory audit-artifacts *) Bash(ai-factory spec *) Skill AskUserQuestion Questions
 disable-model-invocation: true
 ---
 

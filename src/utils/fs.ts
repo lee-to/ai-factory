@@ -66,10 +66,38 @@ async function writeFileAtomic(filePath: string, content: string): Promise<void>
     await fs.writeFile(filePath, content, 'utf-8');
     return;
   }
-  const tmpPath = `${filePath}.${process.pid}.${randomBytes(6).toString('hex')}.tmp`;
+  // rename() replaces a read-only destination where writeFile() used to fail; keep the
+  // previous failure semantics by writing through (and surfacing the natural error)
+  // when the destination is not writable.
+  if (destStat !== null) {
+    const writable = await fs.access(filePath, fs.constants.W_OK).then(() => true).catch(() => false);
+    if (!writable) {
+      await fs.writeFile(filePath, content, 'utf-8');
+      return;
+    }
+  }
+  // The temp name is short and independent of the destination name: a `.<name>.<rand>.tmp`
+  // suffix could push near-limit filenames past NAME_MAX (ENAMETOOLONG).
+  const tmpDir = path.dirname(filePath);
+  const targetMode = destStat !== null ? destStat.mode : 0o666 & ~process.umask();
+  let tmpPath: string | null = null;
+  let lastError: unknown;
+  for (let attempt = 0; attempt < 3 && tmpPath === null; attempt += 1) {
+    const candidate = path.join(tmpDir, `.${process.pid}.${randomBytes(6).toString('hex')}.tmp`);
+    try {
+      // Create restrictive first: the temp file is 0600 until the chmod below, so there is
+      // no window where a secret destination's content is readable under broader umask
+      // permissions. The pre-rename chmod restores the destination's exact mode.
+      await fs.writeFile(candidate, content, { encoding: 'utf-8', mode: 0o600, flag: 'wx' });
+      tmpPath = candidate;
+    } catch (error) {
+      lastError = error;
+      if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
+    }
+  }
+  if (tmpPath === null) throw lastError;
   try {
-    await fs.writeFile(tmpPath, content, 'utf-8');
-    if (destStat) await fs.chmod(tmpPath, destStat.mode);
+    await fs.chmod(tmpPath, targetMode);
     await fs.rename(tmpPath, filePath);
   } catch (error) {
     await fs.remove(tmpPath).catch(() => {});

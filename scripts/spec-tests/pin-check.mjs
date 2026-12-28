@@ -218,6 +218,21 @@ depends_on: [spec-overview]
   assert.equal(reqMissingM1.status, 'fail', 'Non-standalone plan without Spec Context must fail under required');
   assert.equal(reqMissingM1.issues[0]?.state, 'missing-context');
 
+  // spec pin --check must not report PASS when the spec suite is absent under required policy:
+  // spec check fails spec-missing/spec-inactive-dir in that state, so the pin gate must too.
+  const emptySuiteDir = path.join(TEMP_DIR, 'pin-check-empty-suite');
+  ensureSpecProject(emptySuiteDir);
+  writePlanFile(emptySuiteDir, 'orphan-plan.md', '# Orphan\n\n## Tasks\n- [ ] Task 1: do work\n');
+  writeConfig(emptySuiteDir, 'workflow:\n  spec_policy: required\n');
+  const emptySuiteRequired = await checkPlanSpecPins(emptySuiteDir, '.ai-factory/plans/orphan-plan.md');
+  assert.equal(emptySuiteRequired.status, 'fail', 'pin --check must fail under required when no active specs exist');
+  assert.equal(emptySuiteRequired.issues[0]?.state, 'missing-context');
+  writeConfig(emptySuiteDir, 'workflow:\n  spec_policy: optional\n');
+  const emptySuiteOptional = await checkPlanSpecPins(emptySuiteDir, '.ai-factory/plans/orphan-plan.md');
+  assert.equal(emptySuiteOptional.status, 'pass', 'pin --check must stay lenient under optional with no specs');
+  const emptySuiteStrict = await checkPlanSpecPins(emptySuiteDir, '.ai-factory/plans/orphan-plan.md', { strict: true });
+  assert.equal(emptySuiteStrict.status, 'fail', 'pin --check --strict must fail when no specs exist to pin');
+
   // Pin m1-plan.md via CLI from a subdirectory (.ai-factory/plans)
   const subdirPinOut = JSON.parse(execFileSync(process.execPath, [
     cliPath, 'spec', 'pin', 'm1-plan.md', '--json',

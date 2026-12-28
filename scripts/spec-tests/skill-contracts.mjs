@@ -287,6 +287,11 @@ export async function runSkillContracts(ctx, shared = {}) {
     'aif-verify consistency must check [Out of Scope] and avoid /aif-roadmap <update request> collision');
   assert.ok(read('skills/aif-review/SKILL.md').includes('paths.specs') && read('skills/aif-review/SKILL.md').includes('WARN [spec-draft]'),
     'aif-review must check paths.specs and draft/Backlog boundaries in context gates');
+  const fixSkill = read('skills/aif-fix/SKILL.md');
+  assertSkillAuthorizesSpecTooling('aif-fix', fixSkill, {
+    readOnly: true,
+    readOnlyCommands: ['check', 'hash', 'status', 'trace', 'impact', 'pin --check'],
+  });
   for (const sibling of [
     'skills/aif-qa/SKILL.md',
     'skills/aif-qa-check/SKILL.md',

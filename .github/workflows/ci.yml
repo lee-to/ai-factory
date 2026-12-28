@@ -25,6 +25,8 @@ jobs:
         run: node scripts/test-swarm-paths.mjs
       - name: Specification regression tests on Windows
         run: npm run test:spec:only
+      - name: Roadmap skill router tests on Windows
+        run: npm run test:roadmap-skill
 
   test:
     runs-on: ubuntu-latest
@@ -36,7 +38,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '18'
+          node-version: '22'
 
       - name: Install dependencies
         run: npm ci

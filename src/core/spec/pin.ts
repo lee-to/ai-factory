@@ -1134,8 +1134,6 @@ export async function checkPlanSpecPins(
       dependsOn: record.frontmatter?.depends_on,
     });
   }
-  const hasActiveNonSupersededSpecs = model.files.some(record => !record.isSuperseded);
-  const hasActiveSpecSuite = Boolean(model.activeOverview) && hasActiveNonSupersededSpecs;
   const requiresSpecContext =
     paths.specPolicy === 'required' ||
     Boolean(options.strict);
@@ -1205,7 +1203,10 @@ export async function checkPlanSpecPins(
           state: 'invalid',
           message: `Plan "${planRel}" has a ## Spec Context section but no parseable pinned spec entries (expected \`- \`<path>.md\` (Version: ..., Status: ..., SHA256: ...)\`).`,
         });
-      } else if (!isStandaloneFastOrFix && requiresSpecContext && hasActiveSpecSuite && specContextSectionCount === 0) {
+      } else if (!isStandaloneFastOrFix && requiresSpecContext && specContextSectionCount === 0) {
+        // required/strict must fail even when the spec suite is absent or empty: spec check
+        // reports spec-missing/spec-inactive-dir in that state, so a PASS here would let a
+        // CI gate miss the deletion of every specification.
         issues.push({
           planFile: planRel,
           state: 'missing-context',

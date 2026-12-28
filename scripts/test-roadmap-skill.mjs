@@ -350,8 +350,9 @@ try {
   const okOverviewRes = JSON.parse(runCli(['checkpoint', 'validate', okOverviewFile], ''));
   assert.equal(okOverviewRes.valid, true, 'overview.json with mode:"overview" must pass');
 
-  // checkpoint delete: confined to .drafts/*.json and validated before removal
-  const draftsDir = path.join(tmpDir, '.drafts');
+  // checkpoint delete: confined to <paths.specs>/.drafts/*.json inside a project root, validated before removal
+  fs.mkdirSync(path.join(tmpDir, '.ai-factory'), { recursive: true });
+  const draftsDir = path.join(tmpDir, '.ai-factory', 'specs', '.drafts');
   fs.mkdirSync(draftsDir, { recursive: true });
   const draftCp = path.join(draftsDir, 'billing.json');
   fs.writeFileSync(draftCp, JSON.stringify(validCp), 'utf8');
@@ -367,6 +368,49 @@ try {
   const delBad = runCliExpectFail(['checkpoint', 'delete', draftCp], '');
   assert.equal(delBad.status, 2, 'invalid checkpoint must never be deleted');
   assert.equal(fs.existsSync(draftCp), true);
+
+  // checkpoint delete must refuse .drafts directories outside any project root
+  const foreignRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'aif-roadmap-noproject-'));
+  try {
+    const foreignDrafts = path.join(foreignRoot, '.drafts');
+    fs.mkdirSync(foreignDrafts, { recursive: true });
+    const foreignCp = path.join(foreignDrafts, 'billing.json');
+    fs.writeFileSync(foreignCp, JSON.stringify(validCp), 'utf8');
+    const delNoProject = runCliExpectFail(['checkpoint', 'delete', foreignCp], '');
+    assert.equal(delNoProject.status, 2, 'checkpoint delete must refuse .drafts outside <paths.specs>');
+    assert.match(delNoProject.stderr, /Refusing to delete/);
+    assert.equal(fs.existsSync(foreignCp), true, 'out-of-project checkpoint must never be deleted');
+  } finally {
+    fs.rmSync(foreignRoot, { recursive: true, force: true });
+  }
+
+  // checkpoint delete must refuse a .drafts symlink/junction escaping <paths.specs>
+  const escapeTarget = fs.mkdtempSync(path.join(os.tmpdir(), 'aif-roadmap-escape-'));
+  const linkProject = fs.mkdtempSync(path.join(os.tmpdir(), 'aif-roadmap-linkproj-'));
+  try {
+    const escapeDrafts = path.join(escapeTarget, 'real-drafts');
+    fs.mkdirSync(escapeDrafts, { recursive: true });
+    const escapeCp = path.join(escapeDrafts, 'billing.json');
+    fs.writeFileSync(escapeCp, JSON.stringify(validCp), 'utf8');
+    const linkSpecs = path.join(linkProject, '.ai-factory', 'specs');
+    fs.mkdirSync(linkSpecs, { recursive: true });
+    const linkDrafts = path.join(linkSpecs, '.drafts');
+    let linkMade = false;
+    try {
+      fs.symlinkSync(escapeDrafts, linkDrafts, process.platform === 'win32' ? 'junction' : 'dir');
+      linkMade = true;
+    } catch {
+      // Symlink creation may require privileges; skip this case when unavailable.
+    }
+    if (linkMade) {
+      const delEscape = runCliExpectFail(['checkpoint', 'delete', path.join(linkDrafts, 'billing.json')], '');
+      assert.equal(delEscape.status, 2, 'checkpoint delete must refuse a .drafts symlink escaping paths.specs');
+      assert.equal(fs.existsSync(escapeCp), true, 'escaped checkpoint target must never be deleted');
+    }
+  } finally {
+    fs.rmSync(escapeTarget, { recursive: true, force: true });
+    fs.rmSync(linkProject, { recursive: true, force: true });
+  }
 
   // 3. Context allocation
   const specsDir = path.join(tmpDir, 'specs');

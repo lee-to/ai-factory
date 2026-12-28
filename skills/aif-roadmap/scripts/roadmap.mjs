@@ -767,6 +767,59 @@ function readExistingSpecs(specsDir) {
   return out;
 }
 
+function isPathInsideDir(parent, candidate) {
+  const rel = path.relative(parent, candidate);
+  return rel === '' || (rel !== '..' && !rel.startsWith('..' + path.sep) && !path.isAbsolute(rel));
+}
+
+function isSamePath(a, b) {
+  const left = path.resolve(a);
+  const right = path.resolve(b);
+  return process.platform === 'win32' ? left.toLowerCase() === right.toLowerCase() : left === right;
+}
+
+// Nearest ancestor carrying project markers (.ai-factory/ dir or .git file/dir, covering
+// worktrees). Checkpoint deletion is confined to this boundary.
+function findProjectRoot(startDir) {
+  let cursor = path.resolve(startDir);
+  while (true) {
+    if (fs.existsSync(path.join(cursor, '.ai-factory')) || fs.existsSync(path.join(cursor, '.git'))) {
+      return cursor;
+    }
+    const parent = path.dirname(cursor);
+    if (parent === cursor) return null;
+    cursor = parent;
+  }
+}
+
+// Resolve `paths.specs` from <root>/.ai-factory/config.yaml with a minimal YAML-subset
+// extraction (top-level `paths:` mapping, `specs:` scalar). Unreadable or absent config
+// falls back to the default; a value that escapes the project is rejected by the caller.
+function resolveSpecsDir(projectRoot) {
+  const configPath = path.join(projectRoot, '.ai-factory', 'config.yaml');
+  let specsRel = '.ai-factory/specs';
+  try {
+    const raw = fs.readFileSync(configPath, 'utf8');
+    const pathsMatch = raw.match(/^paths:[ \t]*\r?\n((?:[ \t]+[^\n]*\r?\n?)*)/m);
+    if (pathsMatch) {
+      const specsMatch = pathsMatch[1].match(/^[ \t]+specs:[ \t]*(.+?)[ \t]*(?:#.*)?$/m);
+      if (specsMatch) {
+        let value = specsMatch[1].trim();
+        if (
+          (value.startsWith('"') && value.endsWith('"')) ||
+          (value.startsWith("'") && value.endsWith("'"))
+        ) {
+          value = value.slice(1, -1);
+        }
+        if (value) specsRel = value;
+      }
+    }
+  } catch {
+    // Missing/unreadable config keeps the default specs location.
+  }
+  return path.resolve(projectRoot, specsRel);
+}
+
 function readJsonFile(filePath) {
   if (!fs.existsSync(filePath)) {
     throw new Error(`File not found: ${filePath}`);
@@ -804,8 +857,36 @@ function main() {
       throw new Error('Usage: roadmap.mjs checkpoint delete <file>');
     }
     const resolved = path.resolve(filePath);
-    if (path.basename(path.dirname(resolved)) !== '.drafts' || path.extname(resolved) !== '.json') {
+    const draftsDir = path.dirname(resolved);
+    if (path.basename(draftsDir) !== '.drafts' || path.extname(resolved) !== '.json') {
       throw new Error(`Refusing to delete ${filePath}: checkpoints must be .json files directly inside a .drafts directory.`);
+    }
+    // Deletion boundary: the basename check alone would delete <anything>/.drafts/x.json
+    // anywhere on disk. Checkpoints live in `<paths.specs>/.drafts/`, so require the
+    // canonical .drafts directory to be the direct child of the resolved specs directory,
+    // itself inside the nearest project root — and every symlink hop must stay inside it.
+    const projectRoot = findProjectRoot(draftsDir);
+    if (!projectRoot) {
+      throw new Error(`Refusing to delete ${filePath}: no project root (.ai-factory or .git) found above the checkpoint directory.`);
+    }
+    let canonicalRoot;
+    let canonicalSpecs;
+    let canonicalDrafts;
+    let canonicalFile;
+    try {
+      canonicalRoot = fs.realpathSync(projectRoot);
+      canonicalSpecs = fs.realpathSync(resolveSpecsDir(projectRoot));
+      canonicalDrafts = fs.realpathSync(draftsDir);
+      canonicalFile = fs.realpathSync(resolved);
+    } catch {
+      throw new Error(`Refusing to delete ${filePath}: checkpoint or specs path cannot be fully resolved (missing or broken link).`);
+    }
+    if (
+      !isPathInsideDir(canonicalRoot, canonicalSpecs) ||
+      !isSamePath(path.dirname(canonicalDrafts), canonicalSpecs) ||
+      !isPathInsideDir(canonicalDrafts, canonicalFile)
+    ) {
+      throw new Error(`Refusing to delete ${filePath}: checkpoint is not inside <paths.specs>/.drafts of the resolved project.`);
     }
     const obj = readJsonFile(resolved);
     const result = validateCheckpoint(obj);

@@ -128,6 +128,9 @@ export function isStructuredChangelogLines(lines: string[]): boolean {
       const bulletText = bullet[1].trim();
       if (!CHANGELOG_ENTRY_RE.test(bulletText)) return false;
       if (/\bTHE SYSTEM SHALL\b/.test(bulletText)) return false;
+      // Same guard as continuation lines: a bullet carrying SPEC IDs or EARS obligations is
+      // normative content, not a changelog entry, and must stay in the hash.
+      if (extractSpecTokens(bulletText).length > 0) return false;
       previousWasEntry = true;
       continue;
     }
@@ -569,7 +572,10 @@ function normalizeFrontmatterForHash(rawYaml: string): string {
   let current: { key: string; inlineRest: string; continuationLines: string[] } | null = null;
 
   for (const line of fmLines) {
-    const keyMatch = line.match(/^((?:"(?:\\.|[^"\\])*"|'[^']*'|[A-Za-z0-9_.-]+)):(.*)$/);
+    // YAML permits separation spaces before the mapping colon (`key : value`); without
+    // `[ \t]*` such a line fell into the previous key's continuation and its value edits
+    // (id, depends_on, overrides) never changed the normalized hash.
+    const keyMatch = line.match(/^((?:"(?:\\.|[^"\\])*"|'[^']*'|[A-Za-z0-9_.-]+))[ \t]*:(.*)$/);
     if (keyMatch) {
       if (current) entries.push(current);
       const rawKey = keyMatch[1];

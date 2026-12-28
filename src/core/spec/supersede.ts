@@ -111,7 +111,8 @@ export function resolveSupersedeMarkers(args: ResolveSupersedeMarkersArgs): Supe
     depTargets.set(id, targets);
   }
 
-  // Tarjan SCC over the candidate dependency graph.
+  // Tarjan SCC over the candidate dependency graph. Iterative explicit-stack
+  // form: recursion would overflow the call stack on deep supersede chains.
   const index = new Map<string, number>();
   const low = new Map<string, number>();
   const onStack = new Set<string>();
@@ -120,60 +121,107 @@ export function resolveSupersedeMarkers(args: ResolveSupersedeMarkersArgs): Supe
   const cyclicSccs = new Set<number>();
   let counter = 0;
   let sccCounter = 0;
-  const strongConnect = (v: string): void => {
-    index.set(v, counter);
-    low.set(v, counter);
-    counter += 1;
-    tarjanStack.push(v);
-    onStack.add(v);
-    for (const w of depTargets.get(v) ?? []) {
-      if (!index.has(w)) {
-        strongConnect(w);
-        low.set(v, Math.min(low.get(v)!, low.get(w)!));
-      } else if (onStack.has(w)) {
-        low.set(v, Math.min(low.get(v)!, index.get(w)!));
-      }
-    }
-    if (low.get(v) !== index.get(v)) return;
+  interface TarjanFrame {
+    node: string;
+    neighbors: string[];
+    next: number;
+  }
+  const callStack: TarjanFrame[] = [];
+  const emitScc = (root: string): void => {
     const scc: string[] = [];
     let w: string;
     do {
       w = tarjanStack.pop()!;
       onStack.delete(w);
       scc.push(w);
-    } while (w !== v);
+    } while (w !== root);
     const sccId = sccCounter;
     sccCounter += 1;
     const selfLoop = scc.length === 1 && (depTargets.get(scc[0])?.has(scc[0]) ?? false);
     if (scc.length > 1 || selfLoop) cyclicSccs.add(sccId);
     for (const id of scc) sccOf.set(id, sccId);
   };
-  for (const id of candidates) {
-    if (!index.has(id)) strongConnect(id);
+  for (const root of candidates) {
+    if (index.has(root)) continue;
+    index.set(root, counter);
+    low.set(root, counter);
+    counter += 1;
+    tarjanStack.push(root);
+    onStack.add(root);
+    callStack.push({ node: root, neighbors: [...(depTargets.get(root) ?? [])], next: 0 });
+    while (callStack.length > 0) {
+      const frame = callStack[callStack.length - 1];
+      const v = frame.node;
+      if (frame.next < frame.neighbors.length) {
+        const w = frame.neighbors[frame.next];
+        frame.next += 1;
+        if (!index.has(w)) {
+          index.set(w, counter);
+          low.set(w, counter);
+          counter += 1;
+          tarjanStack.push(w);
+          onStack.add(w);
+          callStack.push({ node: w, neighbors: [...(depTargets.get(w) ?? [])], next: 0 });
+        } else if (onStack.has(w)) {
+          low.set(v, Math.min(low.get(v)!, index.get(w)!));
+        }
+        continue;
+      }
+      callStack.pop();
+      const parent = callStack[callStack.length - 1]?.node;
+      if (parent !== undefined) {
+        low.set(parent, Math.min(low.get(parent)!, low.get(v)!));
+      }
+      if (low.get(v) === index.get(v)) emitScc(v);
+    }
   }
 
   // canRetire(id): no static-invalid site and every candidate target stays
   // active. Cyclic members and statically-doomed IDs never retire. The graph
-  // minus cyclic SCCs is a DAG, so memoized recursion terminates.
+  // minus cyclic SCCs is a DAG, so a memoized iterative post-order over
+  // explicit frames terminates without call-stack recursion.
   const canRetireMemo = new Map<string, boolean>();
-  const canRetire = (id: string): boolean => {
-    if (cyclicSccs.has(sccOf.get(id)!) || hasStaticInvalid.has(id)) return false;
-    const memo = canRetireMemo.get(id);
-    if (memo !== undefined) return memo;
-    let ok = true;
-    for (const target of depTargets.get(id) ?? []) {
-      if (canRetire(target)) {
-        ok = false;
-        break;
+  interface DfsFrame {
+    node: string;
+    expanded: boolean;
+  }
+  for (const root of candidates) {
+    if (canRetireMemo.has(root)) continue;
+    const dfsStack: DfsFrame[] = [{ node: root, expanded: false }];
+    while (dfsStack.length > 0) {
+      const frame = dfsStack[dfsStack.length - 1];
+      const node = frame.node;
+      if (canRetireMemo.has(node)) {
+        dfsStack.pop();
+        continue;
       }
+      if (cyclicSccs.has(sccOf.get(node)!) || hasStaticInvalid.has(node)) {
+        canRetireMemo.set(node, false);
+        dfsStack.pop();
+        continue;
+      }
+      if (!frame.expanded) {
+        frame.expanded = true;
+        for (const target of depTargets.get(node) ?? []) {
+          if (!canRetireMemo.has(target)) dfsStack.push({ node: target, expanded: false });
+        }
+        continue;
+      }
+      let ok = true;
+      for (const target of depTargets.get(node) ?? []) {
+        if (canRetireMemo.get(target)) {
+          ok = false;
+          break;
+        }
+      }
+      canRetireMemo.set(node, ok);
+      dfsStack.pop();
     }
-    canRetireMemo.set(id, ok);
-    return ok;
-  };
+  }
 
   const retired = new Set<string>();
   for (const id of candidates) {
-    if (canRetire(id)) retired.add(id);
+    if (canRetireMemo.get(id) === true) retired.add(id);
   }
 
   const invalidReason = (marker: SupersedeMarkerSite): SupersedeInvalidReason | null => {
