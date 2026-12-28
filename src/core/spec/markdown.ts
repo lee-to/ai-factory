@@ -746,9 +746,11 @@ export function splitMarkdownTableRow(line: string): string[] {
  * Line indexes that start a Setext heading (the text line, not the underline).
  * Only paragraph-like text immediately followed by `===`/`---` counts.
  */
-export function findSetextHeadingLines(lines: string[]): Set<number> {
+export function findSetextHeadingLines(lines: string[], inFence?: (index: number) => boolean): Set<number> {
   const indexes = new Set<number>();
   for (let i = 1; i < lines.length; i += 1) {
+    // Setext markers inside fenced code are literal text, not heading underlines.
+    if (inFence?.(i) || inFence?.(i - 1)) continue;
     if (!/^ {0,3}(?:=+|-+)\s*$/.test(lines[i])) continue;
     const text = lines[i - 1];
     const trimmed = text.trim();

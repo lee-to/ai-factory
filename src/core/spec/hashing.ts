@@ -221,7 +221,10 @@ function stripChangelogSectionsOutsideFences(body: string): string {
   } = { lines: [], hasUnclosedTail: false };
 
   // Setext headings are section boundaries too: normalize once and track line index directly.
-  const setextHeadingIndexes = findSetextHeadingLines(scanned.map(entry => entry.line));
+  const setextHeadingIndexes = findSetextHeadingLines(
+    scanned.map(entry => entry.line),
+    index => scanned[index]?.inFence === true,
+  );
   for (let lineCursor = 0; lineCursor < scanned.length; lineCursor += 1) {
     const entry = scanned[lineCursor];
     if (unclosedOpener && lineCursor >= unclosedOpener.lineIndex) currentBlock.hasUnclosedTail = true;
