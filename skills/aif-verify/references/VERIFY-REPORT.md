@@ -4,7 +4,7 @@
 
 Write the human-readable verification report in `ui_language`. The template below defines structure only; keep stable technical tokens and the final `aif-gate-result` JSON schema unchanged.
 
-Include a per-task table (task ID, description, status, notes), build/test/lint results, requirement-source reconciliation, supported combinations, representative artifact evidence, issues and clean checks. For a worked rendering only when needed, read `references/VERIFY-EXAMPLES.md`.
+Include a per-task table (task ID, description, status, notes), build/test/lint results, requirement-source reconciliation, Spec Traceability Matrix (`SPEC-* ID → Task → Code → Verification` when `paths.specs` / `## Spec Context` applies), supported combinations, representative artifact evidence, issues and clean checks. For a worked rendering only when needed, read `references/VERIFY-EXAMPLES.md`.
 
 ### 4.2 Determine Overall Status
 
@@ -69,7 +69,7 @@ Options:
 After verification is complete, suggest next steps based on result:
 
 - If unresolved issues remain (accepted or deferred), suggest `/aif-fix` first
-- If all green, suggest security/review/commit flow
+- If all green, suggest security/review/commit flow (recommend running `/aif-security-checklist` early whenever user input, UI, uploads, or auth were introduced)
 
 ```
 ## Verification Complete

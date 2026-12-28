@@ -16,6 +16,7 @@ For each requirement in the task description:
 - Use `Glob` and `Grep` to find the code that implements it
 - Read the relevant files to confirm the implementation is complete
 - Check that the implementation matches what was described, not just that "something was written"
+- When `## Spec Context` or `paths.specs` defines `SPEC-*` requirements or `Given / When / Then` criteria for the task/scope, confirm the implementation satisfies those exact bounds, forbidden transitions, and NFRs without implementing `[Out of Scope]` items
 
 ### 1.3 Build Checklist
 

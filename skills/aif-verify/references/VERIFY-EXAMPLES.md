@@ -22,6 +22,7 @@
 
 ### Requirements Consistency
 - Source reconciliation: ✅ Passes
+- Spec traceability (`paths.specs`): ✅ Covered / ⏭️ No spec present
 - Supported combinations: ✅ Covered
 - Representative artifact path: ✅ Verified / ⏭️ Not applicable
 

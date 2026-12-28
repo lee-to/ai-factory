@@ -117,7 +117,7 @@ paths:
   # Default: .ai-factory/evolution/
   evolution: .ai-factory/evolution/
 
-  # Specs directory (archived plans)
+  # Product and domain specifications directory (used by /aif-roadmap ultra and downstream gates)
   # Default: .ai-factory/specs/
   specs: .ai-factory/specs/
 
@@ -175,6 +175,11 @@ workflow:
   # Options: regular, ultra. An explicit regular/ultra token overrides this.
   # ultra opts into persisting a named research bundle without a save prompt.
   explore_mode: regular
+
+  # Default /aif-roadmap mode when no leading regular/ultra token is supplied.
+  # Options: regular, ultra. Explicit regular/ultra overrides this;
+  # `/aif-roadmap check` without `ultra` always checks ROADMAP.md progress.
+  roadmap_mode: regular
 
   # Default /aif-plan mode when no leading mode token is supplied.
   # Options: ask, fast, full, ultra. Explicit fast/full/ultra overrides this.
@@ -263,6 +268,14 @@ workflow:
   # Options: strict, normal, lenient
   # Default: normal
   verify_mode: normal
+
+  # Specification activation policy when paths.specs is absent or empty
+  # Options: optional, recommended, required
+  # Default: optional
+  #   - optional: active when paths.specs has spec files; silent when absent
+  #   - recommended: /aif-plan full|ultra warns if specs are missing
+  #   - required: /aif-plan full|ultra and /aif-verify --strict require specs
+  spec_policy: optional
 
 # =============================================================================
 # Git Settings

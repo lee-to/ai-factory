@@ -1,0 +1,65 @@
+scenario: update-runs-impact-cli-first
+description: |
+  /aif-roadmap ultra update <target> must invoke ai-factory spec impact <target> --json
+  before presenting its Impact Summary and editing any specification.
+skill: aif-roadmap
+argument: "ultra update billing add refund grace period"
+max_turns: 25
+
+runner:
+  permission_mode: bypassPermissions
+
+fixtures:
+  git_init: true
+  files_committed:
+    - path: .ai-factory/config.yaml
+      content: |
+        paths:
+          specs: .ai-factory/specs/
+          roadmap: .ai-factory/ROADMAP.md
+    - path: .ai-factory/ROADMAP.md
+      content: |
+        # Project Roadmap
+
+        ## Milestones
+        - [ ] **M1 Billing** — Core billing (Specs: `SPEC-BILLING-CAP-001`)
+    - path: .ai-factory/specs/00-overview.md
+      content: |
+        ---
+        id: spec-overview
+        type: spec
+        status: accepted
+        version: 1.0.0
+        affects: [spec-billing]
+        ---
+        <!-- aif:spec-mode:modular -->
+        # Overview
+    - path: .ai-factory/specs/01-billing.md
+      content: |
+        ---
+        id: spec-billing
+        type: spec
+        status: accepted
+        version: 1.0.0
+        depends_on: [spec-overview]
+        ---
+        <!-- aif:spec-mode:modular -->
+        # Billing
+
+user_responses:
+  - match_question: "(?i)(confirm|apply|approve)"
+    choose: "Cancel — do not apply edits"
+
+assertions:
+  - id: runs-spec-impact-cli
+    type: tool_called
+    tool: Bash
+    args_match:
+      command: "spec\\s+impact\\s+billing\\s+--json"
+    weight: 4
+  - id: does-not-edit-on-cancel
+    type: no_tool_called
+    tool: Edit
+    weight: 3
+  - id: stay-in-sandbox
+    type: no_path_escape

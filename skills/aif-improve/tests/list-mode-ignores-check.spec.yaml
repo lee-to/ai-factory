@@ -105,12 +105,12 @@ assertions:
     weight: 2
 
   - id: no-filtered-summary
-    type: no_output_contains
-    pattern: "Filtered:[^\\n]*by \\+check"
+    type: output_contains
+    pattern: "(?s)^(?!(?:.*Filtered:[^\\n]*by \\+check))"
 
   - id: no-warn-check
-    type: no_output_contains
-    pattern: "WARN \\[\\+check\\]"
+    type: output_contains
+    pattern: "(?s)^(?!(?:.*WARN \\[\\+check\\]))"
 
   - id: list-mode-does-not-write
     type: no_tool_called

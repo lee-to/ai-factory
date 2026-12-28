@@ -2,7 +2,7 @@
 name: aif-implement
 description: Execute implementation tasks from the current plan. Works through tasks sequentially, marks completion, and preserves progress for continuation across sessions. Use when user says "implement", "start coding", "execute plan", or "continue implementation".
 argument-hint: '[--list] [--without-plan <description>] [@plan-file-or-directory] [task-id or "status"]'
-allowed-tools: Read Write Edit Glob Grep TaskList TaskGet TaskUpdate AskUserQuestion Questions mcp__handoff__handoff_sync_status mcp__handoff__handoff_push_plan mcp__handoff__handoff_get_task mcp__handoff__handoff_list_tasks mcp__handoff__handoff_update_task
+allowed-tools: Read Write Edit Glob Grep Bash(ai-factory spec *) TaskList TaskGet TaskUpdate AskUserQuestion Questions mcp__handoff__handoff_sync_status mcp__handoff__handoff_push_plan mcp__handoff__handoff_get_task mcp__handoff__handoff_list_tasks mcp__handoff__handoff_update_task
 disable-model-invocation: false
 ---
 
@@ -84,13 +84,15 @@ Handoff sync is handled inline — see **Step 0.2** (after reading the plan file
 
 ```
 1. Read `.ai-factory/config.yaml` if it exists to resolve:
-   - `paths.description`, `paths.architecture`, `paths.rules_file`, `paths.roadmap`, `paths.research`; derive `research_bundles_dir = <parent directory of paths.research>/research/`
+   - `paths.description`, `paths.architecture`, `paths.rules_file`, `paths.roadmap`, `paths.specs`, `paths.research`; derive `research_bundles_dir = <parent directory of paths.research>/research/`
    - `paths.plan`, `paths.plans`, `paths.fix_plan`, `paths.patches`
    - `paths.archive`
    - `paths.rules`
    - `language.ui`, `language.artifacts`
    - `git.enabled`, `git.base_branch`, `git.create_branches`
-   - `workflow.plan_id_format` (default: `slug`) — used by branch-based plan discovery.
+   - `workflow.spec_policy` (default: `optional`) - controls Spec Gate enforcement
+     (`optional` | `recommended` | `required`); unknown/invalid values fail closed with a configuration error.
+   - `workflow.plan_id_format` (default: `slug`) - used by branch-based plan discovery.
      Active values: `slug` and `sequential`. Discovery treats a root `*.md` as
      a full plan unless it is the resolved `paths.plan` or `paths.fix_plan`.
      Treat a direct child `*/index.md` as an ultra bundle only after reading it
@@ -206,7 +208,7 @@ Current task: #4 - Implement search service
 
 ### Task execution
 
-Before each plan-backed task, read [execution and requirement consistency](references/IMPLEMENT-TASK.md) and the full task/ultra phase. Resolve requirements against committed Research Context; live research remains drift-only. On clear conflicts emit `ERROR [requirement-conflict]`, leave the task pending, and STOP; autonomous Handoff returns `handoff_outcome: blocked_external` without a completion/review transition.
+Before each plan-backed task, read [execution and requirement consistency](references/IMPLEMENT-TASK.md) and the full task/ultra phase. Resolve requirements against committed Research Context and `## Spec Context`; live research remains drift-only. On clear conflicts or a blocking spec gap emit `ERROR [requirement-conflict]` or `ERROR [spec-gap]` (route spec gaps to `/aif-roadmap ultra update` in manual mode), leave the task pending, and STOP; autonomous Handoff returns `handoff_outcome: blocked_external` without a completion/review transition.
 
 Before ordinary execution, check whether the actual task checkbox is marked with
 `<!-- aif:task-kind:commit -->` immediately above it. Route marked commit tasks
@@ -260,7 +262,8 @@ Read [usage examples](references/IMPLEMENT-COMMANDS.md) only when the user needs
 
 - Primary ownership in this command: task execution state and plan progress checkboxes.
 - Allowed context artifact updates: the resolved description artifact, the resolved architecture artifact, and roadmap milestone completion in the resolved roadmap artifact when implementation evidence justifies it.
-- Read-only context in this command by default: the resolved `paths.rules_file`, configured `paths.research`, and any exact research source linked from the plan entrypoint.
+- Read-only context in this command by default: the resolved `paths.rules_file`, `paths.specs`, configured `paths.research`, and any exact research source linked from the plan entrypoint.
+- The `Bash(ai-factory spec *)` grant is read-only: run only `ai-factory spec status`, `ai-factory spec trace`, `ai-factory spec hash`, and `ai-factory spec pin --check`. Never run `ai-factory spec pin` without `--check`; it writes `## Spec Context` into plans.
 - Context-gate findings should be communicated as `WARN`/`ERROR` outputs only. Keep those separate from application logging.
 
 For progress display format, blocker handling, session continuity examples, and full flow examples → see `references/IMPLEMENTATION-GUIDE.md`

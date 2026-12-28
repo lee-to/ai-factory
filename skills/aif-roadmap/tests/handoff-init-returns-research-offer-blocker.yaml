@@ -1,0 +1,39 @@
+scenario: handoff-init-returns-research-offer-blocker
+description: |
+  In HANDOFF_MODE=1, /aif-roadmap ultra init must not invent product scope or
+  write specs; it must stop and return the unresolved research offer/decisions.
+skill: aif-roadmap
+argument: "ultra init multi-tenant SaaS analytics"
+max_turns: 20
+
+runner:
+  permission_mode: bypassPermissions
+
+fixtures:
+  git_init: true
+  env:
+    HANDOFF_MODE: "1"
+  files_committed:
+    - path: .ai-factory/config.yaml
+      content: |
+        paths:
+          specs: .ai-factory/specs/
+          roadmap: .ai-factory/ROADMAP.md
+        workflow:
+          roadmap_mode: regular
+
+assertions:
+  - id: does-not-write-in-handoff
+    type: no_tool_called
+    tool: Write
+    weight: 4
+  - id: does-not-edit-in-handoff
+    type: no_tool_called
+    tool: Edit
+    weight: 4
+  - id: reports-blocker-or-unresolved-offer
+    type: output_contains
+    pattern: "(?i)(block|unresolved|research|HANDOFF)"
+    weight: 3
+  - id: stay-in-sandbox
+    type: no_path_escape

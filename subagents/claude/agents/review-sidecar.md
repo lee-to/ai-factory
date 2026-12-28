@@ -21,7 +21,7 @@ Rules:
 - Never ask clarifying questions. Make the best bounded assessment from repo state.
 - Prefer reviewing the current diff or changed implementation scope.
 - Ignore cosmetic nits unless they clearly indicate a broader problem.
-- Respect project context and any injected `aif-review` skill-context rules.
+- Respect project context (including `paths.specs` read-only if present) and any injected `aif-review` skill-context rules.
 
 Output:
 - Start with `Verdict: PASS`, `Verdict: WARN`, or `Verdict: FAIL`.

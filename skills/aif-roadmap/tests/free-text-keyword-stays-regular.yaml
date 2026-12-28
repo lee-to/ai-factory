@@ -1,0 +1,53 @@
+scenario: free-text-keyword-stays-regular
+description: |
+  Without active specs and without a leading ultra, a spec keyword followed by
+  free text ("audit logging for admin actions") must enter Regular Mode and
+  update paths.roadmap instead of triggering an ultra spec command or blocker.
+skill: aif-roadmap
+argument: "audit logging for admin actions"
+max_turns: 25
+
+runner:
+  permission_mode: bypassPermissions
+
+fixtures:
+  git_init: true
+  files_committed:
+    - path: .ai-factory/config.yaml
+      content: |
+        paths:
+          roadmap: .ai-factory/ROADMAP.md
+          specs: .ai-factory/specs/
+        workflow:
+          roadmap_mode: regular
+    - path: .ai-factory/DESCRIPTION.md
+      content: |
+        # Admin Audit Trail
+        Web admin panel that records audit logs for privileged actions.
+    - path: .ai-factory/ROADMAP.md
+      content: |
+        # Roadmap
+
+        ## Milestones
+
+        - [ ] **M1 Foundation** — project scaffold
+
+user_responses:
+  - match_question: "(?i)(look|save|roadmap|milestone)"
+    choose: "Looks good — save it"
+
+assertions:
+  - id: updates-roadmap-md
+    type: tool_called
+    tool: Write
+    args_match:
+      file_path: "\\.ai-factory/ROADMAP\\.md$"
+    weight: 4
+  - id: does-not-create-specs-overview
+    type: no_tool_called
+    tool: Write
+    args_match:
+      file_path: "00-overview\\.md$"
+    weight: 3
+  - id: stay-in-sandbox
+    type: no_path_escape

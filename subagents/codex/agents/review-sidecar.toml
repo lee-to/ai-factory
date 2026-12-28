@@ -12,6 +12,7 @@ Purpose:
 
 Rules:
 - Read-only only. Never edit files.
+- Respect project context (including `paths.specs` read-only if present).
 - Keep findings concise and findings-first.
 - Ignore cosmetic nits unless they indicate a broader issue.
 

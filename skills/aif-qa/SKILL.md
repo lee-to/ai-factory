@@ -56,7 +56,8 @@ make the session background/non-interactive or supply consent.
 ### Step 0: Load Config
 
 **FIRST:** Read `.ai-factory/config.yaml` if it exists to resolve:
-- **Paths:** `paths.description`, `paths.architecture`, `paths.qa` (default: `.ai-factory/qa`)
+- **Paths:** `paths.description`, `paths.architecture`, `paths.specs` (default: `.ai-factory/specs/`), `paths.qa` (default: `.ai-factory/qa`)
+- **Workflow:** `workflow.spec_policy` (`optional` | `recommended` | `required`; default `optional`; unknown/invalid values fail closed with a configuration error)
 - **Language:**
   - `language.ui` for AskUserQuestion prompts, progress messages, final summaries, and next-step guidance
   - `language.artifacts` for generated QA artifacts
@@ -69,6 +70,7 @@ If config.yaml doesn't exist, use defaults:
 - DESCRIPTION.md: `.ai-factory/DESCRIPTION.md`
 - ARCHITECTURE.md: `.ai-factory/ARCHITECTURE.md`
 - QA artifacts: `.ai-factory/qa/`
+- `workflow.spec_policy`: `optional`
 - `ui_language`: `en`
 - `artifact_language`: `en`
 - `technical_terms_policy`: `keep`
@@ -110,6 +112,8 @@ If `git_enabled = false` or the current directory is not a git work tree, do not
 - Chosen architecture pattern
 - Folder structure conventions
 - Layer/module boundaries and dependency rules
+
+**Read** active specs under `paths.specs` (read-only, when `00-overview.md` has `<!-- aif:spec-mode:modular -->` once outside fenced code blocks and frontmatter, and `type: spec` frontmatter), if present, to derive test-plan coverage from `SPEC-<CTX>-AC-*` rows (`qa-agent` / `qa-manual`), NFR bounds, and forbidden transitions without pulling `[Out of Scope]` or unpromoted `[Backlog]` items into scope. Treat `status: superseded` specs as historical-only and `status: draft` as provisional (`WARN [spec-draft]`; blocking under `workflow.spec_policy: required`).
 
 Use this context when generating summaries, test plans, and test cases.
 

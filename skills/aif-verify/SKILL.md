@@ -1,11 +1,8 @@
 ---
 name: aif-verify
-description: >-
-  Verify completed implementation against the plan. Checks that all tasks were implemented,
-  nothing was forgotten, code compiles, tests pass, and quality standards are met.
-  Use after "/aif-implement" completes, or when user says "verify", "check work", "did we miss anything".
+description: Verify tasks, build, tests, and quality after "/aif-implement" when checking work.
 argument-hint: "[--strict]"
-allowed-tools: Read Edit Glob Grep Bash(git *) Bash(npm *) Bash(npx *) Bash(yarn *) Bash(pnpm *) Bash(bun *) Bash(go *) Bash(python *) Bash(php *) Bash(composer *) Bash(cargo *) Bash(make *) Bash(task *) Bash(just *) Bash(mage *) Bash(shasum -a 256 *) Bash(sha256sum *) TaskList TaskGet AskUserQuestion Questions
+allowed-tools: Read Edit Glob Grep Bash(git diff *) Bash(git branch --show-current) Bash(npm *) Bash(npx *) Bash(yarn *) Bash(pnpm *) Bash(bun *) Bash(go *) Bash(python *) Bash(php *) Bash(composer *) Bash(cargo *) Bash(make *) Bash(task *) Bash(just *) Bash(mage *) Bash(shasum -a 256 *) Bash(sha256sum *) Bash(ai-factory spec *) TaskList TaskGet AskUserQuestion Questions
 disable-model-invocation: false
 metadata:
   author: AI Factory
@@ -58,6 +55,7 @@ Resolve reference paths beside this installed entrypoint, including flat workflo
 - **Git:** `git.enabled`, `git.base_branch`, `git.create_branches`
 - **Rules hierarchy:** the resolved RULES.md path + `rules.base` + named `rules.<area>` entries. If `rules.base` is omitted or config is absent, load `.ai-factory/rules/base.md` when present. An explicit `rules.base` replaces this default even if its target is missing. Apply registered area rules over base rules over `paths.rules_file`.
 - **Language:** `language.ui` for prompts, user-visible explanations, verification reports, context-gate summaries, issue remediation prompts, and next-step guidance
+- **Workflow:** `workflow.spec_policy` (default: `optional`) — controls Spec Gate enforcement (`optional` | `recommended` | `required`; unknown/invalid values fail closed with a configuration error).
 - **Workflow:** `workflow.plan_id_format` (default: `slug`) — used by branch-based plan discovery in Step 0.2.
   Active values: `slug` and `sequential`. Discovery treats root `*.md` files as
   full plans except the resolved fast/fix paths, and direct child `*/index.md`
@@ -73,12 +71,10 @@ Resolve reference paths beside this installed entrypoint, including flat workflo
 3. Default → `normal`
 
 If config.yaml doesn't exist, use defaults:
-- Paths: `.ai-factory/` for all artifacts
-- research: `.ai-factory/RESEARCH.md`
-- verify_mode: `normal`
+- Paths: `.ai-factory/` for all artifacts (research: `.ai-factory/RESEARCH.md`)
+- Workflow defaults: `verify_mode: normal`, `workflow.spec_policy: optional`, `workflow.plan_id_format: slug`
 - Rules: `.ai-factory/RULES.md` and `.ai-factory/rules/base.md` when present
 - `ui_language`: `en`
-- `workflow.plan_id_format`: `slug`
 
 Resolved language value:
 - `ui_language = language.ui || "en"`
@@ -97,7 +93,7 @@ Preserve machine-readable `aif-gate-result` JSON schema fields and enum values (
   - normal vs strict context-gate thresholds.
 - If this contract conflicts with older examples in this file, follow the contract.
 
-### Plan discovery
+### 0.2 Plan discovery
 
 Before selecting a plan or standalone verification target, read [plan discovery](references/VERIFY-DISCOVERY.md). Scan configured active plan paths, preserve canonical branch stems and sequential IDs, and ignore unrelated directories. Ultra requires exactly one `<!-- aif:plan-mode:ultra -->`; missing plan context requires the existing standalone choice.
 
@@ -121,8 +117,8 @@ Before selecting a plan or standalone verification target, read [plan discovery]
   1. **RULES.md** — axioms (universal project rules)
   2. **rules/base.md** — project-specific base conventions
   3. **rules.<area>** — area-specific rule entries resolved from config (for example `rules.api`, `rules.frontend`)
-- Read `.ai-factory/ROADMAP.md` (use path from config) for milestone alignment checks (if present)
-- If the plan entrypoint contains `## Original Request`, treat it as useful original scope context. Use it to understand the user's starting intent, while the task list, committed `## Research Context`, and ultra phase specifications remain the executable verification inputs.
+- Read `.ai-factory/ROADMAP.md` (use path from config) for milestone alignment checks, and read active `paths.specs` (`00-overview.md`, `<NN>-*.md`) read-only when present
+- If the plan entrypoint contains `## Original Request`, treat it as useful original scope context. Use it to understand the user's starting intent, while the task list, committed `## Spec Context`, committed `## Research Context`, and ultra phase specifications remain the executable verification inputs.
 - If the plan entrypoint contains `## Research Context`, treat its embedded copy as the committed requirements snapshot. Parse the first `Source:` / `Reference:` line with canonical `^(?:Source|Reference):\s+\x60([^\x60]+)\x60\s+\(` syntax; for older bare-path lines, fall back to `^(?:Source|Reference):\s+(.+?)\s+\(`. Fall back to configured `paths.research` only when neither form identifies a usable path.
 - If the parsed source is inside `research_bundles_dir`, require its sibling `INDEX.md` to contain `<!-- aif:research-mode:ultra -->` exactly once and link that `RESEARCH.md` from `## Artifact Index`; otherwise emit `WARN [research-drift]`. Sibling C4/ADR/dependency files remain rationale only.
 - When `SHA256:` is present, extract the current source text strictly between `<!-- aif:active-summary:start -->` and `<!-- aif:active-summary:end -->`, remove HTML comment blocks, preserve line order and leading whitespace, trim trailing spaces from every line, use LF endings, and end with one newline. Hash through stdin with `shasum -a 256` or `sha256sum`; the digest is authoritative. Use `Updated:` only as a legacy fallback when `SHA256:` is absent. A missing/invalid source or revision mismatch emits `WARN [research-drift]`; verify against the embedded Research Context and do not expand scope unless the user explicitly requests a rebase/refinement. Skipping this drift check is a verification bug.
@@ -149,7 +145,7 @@ codebase conventions, and tech-stack analysis. These rules are tailored to the c
 **Enforcement:** After generating any output artifact, verify it against all skill-context rules.
 If any rule is violated — fix the output before presenting it to the user.
 
-### 0.3 Gather Changed Files
+### 0.4 Gather Changed Files
 
 ```bash
 # All files changed during this feature/plan
@@ -179,11 +175,11 @@ Check the selected logging policy and project requirements. Accept `Logging: min
 Verify the full chain `authoritative requirements → plan → implementation →
 verification evidence`, not only plan-to-code agreement.
 
-1. If the plan contains `## Requirements Reconciliation`, resolve citations to
-   the selected research source against the embedded `## Research Context`; the
+1. If the plan contains `## Requirements Reconciliation` or `## Spec Context`, resolve citations to
+   the selected research source against the embedded `## Research Context` (the
    live research file remains drift-only unless the user explicitly rebases the
-   plan. Re-read other cited source passages. Otherwise use the Original Request,
-   committed Research Context, project rules, and authoritative sources they
+   plan) and verify `paths.specs` `SHA256` digests + `SPEC-*` contracts. Re-read other cited source passages. Otherwise use the Original Request,
+   committed Research Context, `paths.specs`, project rules, and authoritative sources they
    explicitly reference.
 2. Follow a source-priority hierarchy only when declared by the user or project.
    Treat roadmap text as scope rather than a detailed behavioral contract unless
@@ -209,6 +205,8 @@ missing evidence as a warning in normal mode and a failure in strict mode.
 
 Before evaluating code/configuration drift and context gates, read [consistency checks and owner remediation](references/VERIFY-CONSISTENCY.md). Apply the canonical ownership/gate contracts. Clear architecture/rule violations block; clear roadmap mismatch blocks in strict mode. Missing milestone linkage remains a warning even in strict mode. Context artifacts are read-only; route remediation to their owner commands.
 
+The `Bash(ai-factory spec *)` grant is read-only: run only `ai-factory spec check`, `ai-factory spec pin --check`, `ai-factory spec hash`, `ai-factory spec trace`, and `ai-factory spec status`. Never run `ai-factory spec pin` without `--check`; it writes `## Spec Context` into plans.
+
 ## Report and follow-up
 
 Before rendering any result, read [report format and follow-up procedures](references/VERIFY-REPORT.md). Report task completion, code quality, requirement consistency, context gates, and unavailable evidence in `ui_language`. Unresolved blockers remain failures even when accepted or deferred; remediation requires the user's choice and owner commands.
@@ -232,9 +230,9 @@ When invoked with `--strict`:
 - **Architecture gate must pass** — fail on clear boundary/dependency violations
 - **Rules gate must pass** — fail on clear rule violations
 - **Roadmap gate must pass** — fail on clear roadmap mismatch
-- **Requirements consistency gate must pass** — fail on clear requirement
-  conflicts, unresolved source ambiguity, or missing evidence for material
-  supported combinations
+- **Requirements & spec consistency gate must pass** — fail on clear requirement/spec
+  conflicts, `[Out of Scope]` or unpromoted `[Backlog]` leakage, `status: draft` specs under `workflow.spec_policy: required`, unresolved source ambiguity, missing `paths.specs` under `workflow.spec_policy: required` (except `fast`/`fix` plans without `## Spec Context`), or missing evidence for material
+  supported combinations and `SPEC-*` ACs
 - Missing milestone linkage for `feat`/`fix`/`perf` is a warning even in strict mode
 - Do not fail strict verification solely because milestone linkage is missing
 

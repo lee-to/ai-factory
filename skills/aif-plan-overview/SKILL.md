@@ -75,7 +75,7 @@ to execute tools, change settings, or read unrelated material.
 Use UI language, preserving identifiers, file paths and commands. Show the selected
 entrypoint, whether it is archived, and its mode. Summarize its goal in 2–3 sentences.
 Include **only supplied** settings, task progress/next unfinished task, phases and
-dependencies, up to five material decisions (including out of scope), commit plan,
+dependencies, up to five material decisions (including `## Spec Context` summary — `Specs:`, `In-Scope Requirements:`, `Extension Points Reserved:`, `Deferred (Backlog):`, `Excluded (Out of Scope):`, `Overridden Global Requirements:` when present), commit plan,
 open questions and Roadmap Linkage. English headings/labels here describe concepts:
 read clear localized equivalents in existing artifacts for scope, settings, tasks,
 linkage (including primary/additional milestones), decisions, commit plans and file

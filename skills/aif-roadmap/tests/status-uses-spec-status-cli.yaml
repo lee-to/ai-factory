@@ -1,0 +1,47 @@
+scenario: status-uses-spec-status-cli
+description: |
+  /aif-roadmap status with active specs must remain read-only and call
+  ai-factory spec status --json to build its coverage summary.
+skill: aif-roadmap
+argument: "status"
+max_turns: 20
+
+runner:
+  permission_mode: bypassPermissions
+
+fixtures:
+  git_init: true
+  files_committed:
+    - path: .ai-factory/config.yaml
+      content: |
+        paths:
+          specs: .ai-factory/specs/
+          roadmap: .ai-factory/ROADMAP.md
+    - path: .ai-factory/specs/00-overview.md
+      content: |
+        ---
+        id: spec-overview
+        type: spec
+        status: accepted
+        version: 1.0.0
+        ---
+        <!-- aif:spec-mode:modular -->
+        # Overview
+
+assertions:
+  - id: calls-spec-status-cli
+    type: tool_called
+    tool: Bash
+    args_match:
+      command: "spec\\s+status\\s+--json"
+    weight: 4
+  - id: does-not-write
+    type: no_tool_called
+    tool: Write
+    weight: 4
+  - id: does-not-edit
+    type: no_tool_called
+    tool: Edit
+    weight: 4
+  - id: stay-in-sandbox
+    type: no_path_escape

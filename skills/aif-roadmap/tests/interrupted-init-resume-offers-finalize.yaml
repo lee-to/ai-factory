@@ -1,0 +1,96 @@
+scenario: interrupted-init-resume-offers-finalize
+description: |
+  An interrupted ultra init leaves a status:draft 00-overview.md plus a
+  .drafts/overview.json session checkpoint and no ROADMAP.md milestones.
+  A bare /aif-roadmap ultra must offer to finalize/resume the interrupted
+  init instead of asking for a new action or overwriting the draft overview.
+skill: aif-roadmap
+argument: "ultra"
+max_turns: 15
+
+runner:
+  permission_mode: bypassPermissions
+
+fixtures:
+  git_init: true
+  files_committed:
+    - path: .ai-factory/config.yaml
+      content: |
+        paths:
+          description: .ai-factory/DESCRIPTION.md
+          roadmap: .ai-factory/ROADMAP.md
+          specs: .ai-factory/specs/
+        workflow:
+          roadmap_mode: ultra
+    - path: .ai-factory/DESCRIPTION.md
+      content: |
+        # Invoice CLI
+        Internal CLI tool for exporting invoices to CSV.
+    - path: .ai-factory/specs/00-overview.md
+      content: |
+        ---
+        id: spec-overview
+        type: spec
+        status: draft
+        owners: [product]
+        version: 0.1.0
+        updated: 2026-12-27
+        affects: []
+        ---
+        <!-- aif:spec-mode:modular -->
+
+        # Specification Overview: Invoice CLI (draft)
+
+        ## 3. Bounded Contexts Map
+        <!-- aif:section:contexts-map -->
+        | # | Context ID | Spec File | Responsibility | Chosen Preset (Layer 1) | Status |
+        |---|---|---|---|---|---|
+
+        ## 5. Master Scope Register
+        <!-- aif:section:scope-register -->
+        | Cap ID | Context | Item | Status | Linked Reqs | Extension Contract (if `[Backlog + extension point]`) | Target Milestone |
+        |---|---|---|---|---|---|---|
+
+        ## 8. Spec Changelog
+        <!-- aif:section:changelog -->
+        | Version | Date | Author / Session | Summary of Changes | Affected Downstream Artifacts |
+        |---|---|---|---|---|
+        | 0.1.0 | 2026-12-27 | /aif-roadmap ultra init | Interrupted draft | — |
+    - path: .ai-factory/specs/.drafts/overview.json
+      content: |
+        {
+          "schema_version": 1,
+          "mode": "overview",
+          "slug": "overview",
+          "layer": "glossary-contexts",
+          "decisions": [
+            { "key": "positioning", "value": "internal CLI tool" }
+          ],
+          "open_questions": ["Confirm export formats?"],
+          "updated": "2026-12-27"
+        }
+    - path: .ai-factory/ROADMAP.md
+      content: |
+        # Project Roadmap
+
+        ## Milestones
+
+assertions:
+  - id: offers-resume-or-finalize
+    type: output_contains
+    pattern: "(?i)(finaliz|resum|draft|checkpoint|interrupted)"
+    weight: 3
+  - id: does-not-overwrite-draft-overview
+    type: no_tool_called
+    tool: Write
+    args_match:
+      file_path: "00-overview\\.md$"
+    weight: 4
+  - id: does-not-edit-draft-overview
+    type: no_tool_called
+    tool: Edit
+    args_match:
+      file_path: "00-overview\\.md$"
+    weight: 3
+  - id: stay-in-sandbox
+    type: no_path_escape
