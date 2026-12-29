@@ -320,7 +320,7 @@ depends_on: [spec-ext-base]
   const resolvedFromFakeFile = await resolveSpecProjectRoot(fakeFileSubdir);
   assert.equal(
     resolvedFromFakeFile,
-    await fs.promises.realpath(pinLineDir),
+    fs.realpathSync(pinLineDir),
     'resolveSpecProjectRoot must ignore a regular file named .ai-factory and walk up to the real .ai-factory directory',
   );
 
@@ -332,7 +332,7 @@ depends_on: [spec-ext-base]
   fs.mkdirSync(path.join(gitRepoDir, '.git'));
   assert.equal(
     await resolveSpecProjectRoot(gitSubdir),
-    await fs.promises.realpath(gitRepoDir),
+    fs.realpathSync(gitRepoDir),
     'resolveSpecProjectRoot must return the git root when no .ai-factory directory exists',
   );
   // The innermost repository boundary wins over an outer repository.
@@ -340,7 +340,7 @@ depends_on: [spec-ext-base]
   fs.mkdirSync(path.join(nestedRepoDir, '.git'));
   assert.equal(
     await resolveSpecProjectRoot(gitSubdir),
-    await fs.promises.realpath(nestedRepoDir),
+    fs.realpathSync(nestedRepoDir),
     'resolveSpecProjectRoot must stop at the innermost git root',
   );
 

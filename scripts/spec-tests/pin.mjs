@@ -1652,7 +1652,7 @@ owners: [product]
       '<!-- aif:spec-mode:modular -->',
       '# Not markdown',
     ].join('\n'));
-    const extRes = await resolveExternalSpecFile(await fs.promises.realpath(project), '.ai-factory/specs/notes.txt');
+    const extRes = await resolveExternalSpecFile(fs.realpathSync(project), '.ai-factory/specs/notes.txt');
     assert.equal(extRes.ok, false, 'resolveExternalSpecFile must reject non-.md files');
 
     writeSpecFile(project, '01-ctx.md', [
