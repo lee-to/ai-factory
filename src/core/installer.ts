@@ -1546,7 +1546,12 @@ export async function updateSkills(
         if (stat && stat.isDirectory() && !stat.isSymbolicLink()) {
           const previousState = previousManaged[skillName];
           const legacyHash = await hashManagedDirectory(legacyDir);
-          if (previousState?.installedHash && legacyHash === previousState.installedHash) {
+          const legacyRawHash = await hashManagedDirectory(legacyDir, true);
+          // Update hashes normalize injections and line endings; only a saved
+          // raw receipt can authorize deleting locally modified legacy content.
+          if (previousState?.installedHash && previousState.rawInstalledHash
+            && legacyHash === previousState.installedHash
+            && legacyRawHash === previousState.rawInstalledHash) {
             logSkillTarget('[FIX] migrate:remove-legacy-flat-skill-dir', {
               runtime: agentInstallation.id,
               skill: skillName,

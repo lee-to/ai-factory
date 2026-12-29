@@ -621,39 +621,97 @@ console.log(`roadmap helper tests passed (${routeCases.length} route cases + che
 {
   const { updateSkills } = await import('../dist/core/installer.js');
   const { createHash } = await import('node:crypto');
-  const migrateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'aif-kilo-migrate-'));
-  try {
-    const legacyDir = path.join(migrateDir, '.kilocode', 'skills', 'aif-roadmap');
-    fs.mkdirSync(legacyDir, { recursive: true });
-    fs.writeFileSync(path.join(legacyDir, 'SKILL.md'), '# legacy 2.x roadmap dir');
-    // Compute managed hash matching 2.x layout (hashManagedDirectory)
+  const INJECTION_BLOCK = /\n?<!-- aif-ext:[^:]+:[^:]+:[^:]+:start -->\n[\s\S]*?\n<!-- aif-ext:[^:]+:[^:]+:[^:]+:end -->\n?/g;
+  const hashDir = (files, { raw = false } = {}) => {
     const h = createHash('sha256');
-    h.update('path:SKILL.md\n');
-    h.update(Buffer.from('# legacy 2.x roadmap dir', 'utf8'));
-    h.update('\n');
-    const legacyHash = h.digest('hex');
+    for (const rel of Object.keys(files).sort()) {
+      let bytes = files[rel];
+      if (!raw) {
+        bytes = Buffer.from(bytes.toString('utf8').replace(/\r\n/g, '\n').replace(INJECTION_BLOCK, '').trimEnd(), 'utf8');
+      }
+      h.update(`path:${rel}\n`);
+      h.update(bytes);
+      h.update('\n');
+    }
+    return h.digest('hex');
+  };
+  const migrateAgent = (managedSkills) => ({
+    id: 'kilocode',
+    skillsDir: '.kilocode/skills',
+    installedSkills: ['aif-roadmap'],
+    managedSkills,
+    mcp: { github: false, filesystem: false, postgres: false, chromeDevtools: false, playwright: false },
+  });
 
-    const agent = {
-      id: 'kilocode',
-      skillsDir: '.kilocode/skills',
-      installedSkills: ['aif-roadmap'],
-      managedSkills: {
-        'aif-roadmap': {
-          sourceHash: legacyHash,
-          installedHash: legacyHash,
-        },
-      },
-      mcp: { github: false, filesystem: false, postgres: false, chromeDevtools: false, playwright: false },
-    };
+  // Unmodified legacy directory with a proven raw receipt is removed.
+  {
+    const migrateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'aif-kilo-migrate-'));
+    try {
+      const legacyDir = path.join(migrateDir, '.kilocode', 'skills', 'aif-roadmap');
+      fs.mkdirSync(legacyDir, { recursive: true });
+      fs.writeFileSync(path.join(legacyDir, 'SKILL.md'), '# legacy 2.x roadmap dir');
+      const files = { 'SKILL.md': '# legacy 2.x roadmap dir' };
+      const installedHash = hashDir(files);
+      const rawInstalledHash = hashDir(files, { raw: true });
 
-    await updateSkills(agent, migrateDir);
+      await updateSkills(migrateAgent({
+        'aif-roadmap': { sourceHash: installedHash, installedHash, rawInstalledHash },
+      }), migrateDir);
 
-    const flatExists = fs.existsSync(path.join(migrateDir, '.kilocode', 'workflows', 'aif-roadmap.md'));
-    const oldDirExists = fs.existsSync(legacyDir);
-    assert.equal(flatExists, true, 'KiloCode update must install flat workflows/aif-roadmap.md');
-    assert.equal(oldDirExists, false, 'KiloCode update must remove unmodified legacy skills/aif-roadmap directory');
-  } finally {
-    fs.rmSync(migrateDir, { recursive: true, force: true });
+      const flatExists = fs.existsSync(path.join(migrateDir, '.kilocode', 'workflows', 'aif-roadmap.md'));
+      const oldDirExists = fs.existsSync(legacyDir);
+      assert.equal(flatExists, true, 'KiloCode update must install flat workflows/aif-roadmap.md');
+      assert.equal(oldDirExists, false, 'KiloCode update must remove unmodified legacy skills/aif-roadmap directory');
+    } finally {
+      fs.rmSync(migrateDir, { recursive: true, force: true });
+    }
+  }
+
+  // A local edit inside an injection block leaves the normalized hash
+  // unchanged; the raw receipt mismatch must preserve the legacy directory.
+  {
+    const migrateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'aif-kilo-migrate-'));
+    try {
+      const legacyDir = path.join(migrateDir, '.kilocode', 'skills', 'aif-roadmap');
+      fs.mkdirSync(legacyDir, { recursive: true });
+      const original = '# roadmap\n\n<!-- aif-ext:demo:aif-roadmap:append:start -->\ninjected line\n<!-- aif-ext:demo:aif-roadmap:append:end -->\n';
+      const installedHash = hashDir({ 'SKILL.md': original });
+      const rawInstalledHash = hashDir({ 'SKILL.md': original }, { raw: true });
+      const edited = original.replace('injected line', 'user edit inside injection block');
+      fs.writeFileSync(path.join(legacyDir, 'SKILL.md'), edited);
+
+      await updateSkills(migrateAgent({
+        'aif-roadmap': { sourceHash: installedHash, installedHash, rawInstalledHash },
+      }), migrateDir);
+
+      const flatExists = fs.existsSync(path.join(migrateDir, '.kilocode', 'workflows', 'aif-roadmap.md'));
+      const oldDirExists = fs.existsSync(legacyDir);
+      assert.equal(flatExists, true, 'KiloCode update must install flat workflows/aif-roadmap.md');
+      assert.equal(oldDirExists, true, 'KiloCode update must preserve legacy directory with in-block local edits');
+      assert.equal(fs.readFileSync(path.join(legacyDir, 'SKILL.md'), 'utf8'), edited);
+    } finally {
+      fs.rmSync(migrateDir, { recursive: true, force: true });
+    }
+  }
+
+  // Without a raw receipt the legacy directory is preserved even when the
+  // normalized hash still matches.
+  {
+    const migrateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'aif-kilo-migrate-'));
+    try {
+      const legacyDir = path.join(migrateDir, '.kilocode', 'skills', 'aif-roadmap');
+      fs.mkdirSync(legacyDir, { recursive: true });
+      fs.writeFileSync(path.join(legacyDir, 'SKILL.md'), '# legacy 2.x roadmap dir');
+      const installedHash = hashDir({ 'SKILL.md': '# legacy 2.x roadmap dir' });
+
+      await updateSkills(migrateAgent({
+        'aif-roadmap': { sourceHash: installedHash, installedHash },
+      }), migrateDir);
+
+      assert.equal(fs.existsSync(legacyDir), true, 'KiloCode update must preserve legacy directory without a raw receipt');
+    } finally {
+      fs.rmSync(migrateDir, { recursive: true, force: true });
+    }
   }
 }
 
