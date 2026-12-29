@@ -31,9 +31,17 @@ export async function resolveNearestCanonicalPath(targetPath: string): Promise<s
   let cursor = path.resolve(targetPath);
   const tailSegments: string[] = [];
   while (true) {
-    if (await fs.pathExists(cursor)) {
+    try {
       const canonical = await fs.realpath(cursor);
       return tailSegments.length > 0 ? path.join(canonical, ...tailSegments) : canonical;
+    } catch (err) {
+      // On Windows, fs.access(F_OK) (used by fs.pathExists) succeeds on a dangling symlink
+      // via GetFileAttributesW, whereas realpath follows the link and throws ENOENT/stat.
+      // Calling realpath directly avoids both that divergence and the extra TOCTOU check.
+      const code = (err as NodeJS.ErrnoException).code;
+      if (code !== 'ENOENT' && code !== 'ENOTDIR') {
+        throw err;
+      }
     }
     const parent = path.dirname(cursor);
     if (parent === cursor) {
