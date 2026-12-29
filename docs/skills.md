@@ -129,28 +129,31 @@ Explore ideas, constraints, and trade-offs before planning:
 - On explicit request, tracks source-linked hypothesis cards and revision-bound observations in the selected `RESEARCH.md`, preserving source conditions and redaction. Planning acceptance, implementation completion, and outcome are separate; no new command/runner or default stage. See [Optional Project Hypotheses](research.md#optional-project-hypotheses).
 - Best when the problem is still fuzzy: requirements unclear, trade-offs unresolved, or you want to inspect the codebase before choosing a direction
 
-### `/aif-plan [fast|full|ultra] <description>`
+### `/aif-plan [fast|full|full-stay|ultra] <description>`
 
 With tests enabled and a runnable test boundary, planning recommends task-based TDD for business rules, money, security, parsers and API behavior. Layout, docs and configuration-only work generally use implementation-first. Handoff applies the recommendation to unspecified preferences. Explicit choices and project requirements take precedence.
+
 Plans implementation for a feature or task:
 ```
 /aif-plan Add user authentication with OAuth       # Uses config, otherwise asks which mode
 /aif-plan fast Add product search API              # Quick plan, no branch
 /aif-plan full Add user authentication with OAuth  # Full plan; branch is optional
+/aif-plan full-stay Add OAuth login in shared checkout  # Full plan; never switches branches
 /aif-plan ultra Rebuild billing around a ledger    # Exhaustive multi-file plan bundle
 /aif-plan full +coupling Change receipt pricing   # Optional boundary analysis
 ```
 
-`+coupling` is off by default and independent of fast/full/ultra. In the leading
+`+coupling` is off by default and independent of fast/full/full-stay/ultra. In the leading
 option segment, it loads the self-contained [planning methodology](../skills/aif-plan/references/COUPLING-PLAN.md)
 to compare producer/consumer boundaries and alternatives with their costs inside
 the ordinary plan. It does not invoke review or refactor code. Literal occurrences
 after the description starts remain part of the exact Original Request:
 `full Add +coupling receipt` keeps `Add +coupling receipt` and leaves the lens off.
 
-Three modes:
+Four modes:
 - **Fast** — no git branch, saves plan to `paths.plan` (default: `.ai-factory/PLAN.md`), asks fewer questions
 - **Full** — asks about testing/logging/docs policy, saves plan to `paths.plans/<branch-or-slug>.md` (or `paths.plans/<NNNN>_<branch-or-slug>.md` when `workflow.plan_id_format: sequential` is enabled — see [Plan Files](plan-files.md)), and creates a git branch only when `git.enabled=true` and `git.create_branches=true`
+- **Full-stay** — the full plan flow selected with a leading `full-stay` token: same questions and artifact shape as Full, but `full_stay=true` means it never creates or switches git branches or worktrees regardless of `git.enabled`/`git.create_branches`, and the plan stem is the description slug (a `workflow.plan_id_format: sequential` prefix still applies)
 - **Ultra** — uses the full-mode preferences and optional branch/worktree flow,
   but writes `paths.plans/<id>/index.md` plus one deeply specified
   `phase-NN-*.md` file per phase. It is designed for a stronger planning model
@@ -159,11 +162,35 @@ Three modes:
   `<!-- aif:plan-mode:ultra -->` discovery marker.
 
 A leading mode token overrides `workflow.plan_mode` (`ask`, `fast`, `full`,
-`ultra`). With the default `ask`, a call without a mode keeps the full/fast
+`ultra`). `full-stay` is a leading-token-only variant of full: it runs the full
+plan flow with `full_stay=true`, never creates or switches git branches or
+worktrees regardless of git config, and is not a `workflow.plan_mode` value.
+With the default `ask`, a call without a mode keeps the full/full-stay/fast
 question (fast in non-interactive Handoff mode). Ultra is opt-in via the token
 or config. See [Command defaults](config-reference.md#command-defaults).
 If the description comes from a research Active Summary, keep the resolved mode
 (including configured ultra) without asking for the mode again.
+
+**Non-interactive prompts** — there is no `--no-ask` flag. A leading mode token
+or `workflow.plan_mode` removes the mode question, and stating the optional
+preferences in the request removes the Step 1.3 questions because an answer
+already given in the session is not asked again. Declaring non-interactive
+explicitly makes every optional preference fall back to its default and turns
+remaining required decisions into reported blockers:
+
+```
+/aif-plan full-stay Add OAuth login.
+Non-interactive: do not ask questions. Defaults: tests yes, standard logging,
+docs yes, incremental commits, implementation-first, no roadmap linkage.
+Do not invent scope for unresolved required decisions; report them as blockers.
+```
+
+`full-stay` also skips the branch question. `HANDOFF_MODE=1` is the formal
+switch (autonomous Handoff agent: no `AskUserQuestion`, `ask` mode falls back to
+fast, `blocked_external` outcome), but it enables Handoff branch and MCP
+semantics. Required approvals and material scope choices still block in every
+mode; see [Questions Across Runtimes](#questions-across-runtimes) and
+[command defaults](config-reference.md#command-defaults).
 
 All modes explore your codebase for patterns, create tasks with dependencies,
 and include commit checkpoints for 5+ tasks. In ultra, `index.md` is the only
@@ -412,13 +439,15 @@ Executes the plan:
   - `Docs: yes` → mandatory documentation checkpoint (update docs / create feature page / skip)
   - `Docs: no` or unset → `WARN [docs]` only (no mandatory checkpoint)
   - Docs updates are always routed through `/aif-docs`
-- Offers to delete the resolved fast plan path when done
+- Offers to delete the resolved fast plan path only after the implementation change set is verifiably committed; a tracked plan is removed in a follow-up `chore: remove completed fast plan` commit that follows the same push decision. Commits already made by this plan's commit tasks count toward coverage, so an empty final index is success rather than "uncommitted"; a canceled or failed commit, or changes still outstanding, retains the plan and reports what remains. With `git.enabled = false` the offer needs no commit at all: it follows completion on both Final Step branches, verification included, with no Git command and no "uncommitted" report. A plan still needed by the completion's `/aif-commit @<plan artifact>` handoff is likewise retained, never deleted beforehand — that applies to `git.enabled = true`, where `Verify first` keeps it for the suggested commit
 
-### `/aif-verify [--strict]`
+### `/aif-verify [--strict] [@<plan path>]`
 Verifies completed implementation against the plan:
 ```
-/aif-verify          # Check all tasks were fully implemented
-/aif-verify --strict # Strict mode — zero tolerance before merge
+/aif-verify                            # Check all tasks were fully implemented
+/aif-verify --strict                   # Strict mode — zero tolerance before merge
+/aif-verify @.ai-factory/plans/<plan>.md  # Verify a specific full-stay plan (required: its stem does not match the branch)
+/aif-verify @.ai-factory/PLAN.md          # Verify a specific fast plan (paths.plan)
 ```
 
 **Optional step after `/aif-implement`** — when implementation finishes, you'll be asked if you want to verify.

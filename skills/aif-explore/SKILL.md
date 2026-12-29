@@ -327,7 +327,7 @@ When the resolved mode is ultra (from the leading token, `workflow.explore_mode:
 
 Any C4/ADR/dependency conclusion that affects plan requirements MUST be summarized in the bundle `RESEARCH.md` Active Summary. `/aif-plan` commits and hashes that summary; it does not silently promote every diagram note into scope.
 
-When ultra research is ready, report the bundle path, list only the artifacts actually created, and suggest returning the bundle path to `/aif-roadmap ultra` when fulfilling a `/aif-roadmap` research brief, or `/aif-plan [fast|full|ultra] <same topic>` otherwise.
+When ultra research is ready, report the bundle path, list only the artifacts actually created, and suggest returning the bundle path to `/aif-roadmap ultra` when fulfilling a `/aif-roadmap` research brief, or `/aif-plan [fast|full|full-stay|ultra] <same topic>` otherwise.
 
 #### Regular mode: optional single-file snapshot (`paths.research`)
 
@@ -541,7 +541,7 @@ When it feels like things are crystallizing, you might summarize:
 **Open questions**: [if any remain]
 
 **Next steps** (if ready):
-- Create a plan: /aif-plan [fast|full|ultra] <description>
+- Create a plan: /aif-plan [fast|full|full-stay|ultra] <description>
 - Keep exploring: just keep talking
 ```
 
