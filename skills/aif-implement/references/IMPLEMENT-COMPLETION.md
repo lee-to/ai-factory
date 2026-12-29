@@ -14,6 +14,7 @@ All 8 tasks completed.
 
 Branch: feature/product-search
 Plan artifact: .ai-factory/plans/feature-product-search.md
+
 Files modified:
 - src/services/search.ts (created)
 - src/api/products/search.ts (created)
@@ -22,8 +23,9 @@ Documentation: updated existing docs | created docs/<feature-slug>.md | skipped 
 
 What's next?
 
-1. 🔍 /aif-verify — Verify nothing was missed (recommended)
-2. 💾 /aif-commit — Commit the changes directly
+1. 🔍 /aif-verify @<plan artifact path> — Verify nothing was missed (recommended)
+2. 💾 /aif-commit @<plan artifact path> — Commit the changes directly
+Render both suggestions with the explicit artifact path so verification and commit grouping target the same plan instead of a branch-stem plan (required for full-stay and fast plans; harmless and still explicit for branch-stem plans).
 ```
 
 **Check ROADMAP.md progress:**
@@ -109,7 +111,15 @@ If plan setting is `Docs: no` or setting is unset:
 
 **Handle plan artifact after completion:**
 
-- **If the resolved fast plan path** (from `/aif-plan fast`):
+- **If the resolved fast plan path** (from `/aif-plan fast`), choose the branch from `git.enabled` first:
+
+  - **`git.enabled = false`** — there is no commit to gate on and `git rev-parse HEAD` exits `128`, so do not run any Git command and do not require a commit. Once the plan-backed tasks are complete, offer the deletion prompt below on both Final Step branches and, on "Yes, delete it", run the `rm` only. Never report the implementation as uncommitted for lack of a commit.
+  - **`git.enabled = true`** — offer deletion only on the `Skip to commit` branch, and only once the implementation change set is verifiably committed. A bare `/aif-commit` return is not success: it returns normally on `Cancel`, on a failed hook, and on an unchanged index. Resolve success from **coverage**, not freshness — count commits already created for this plan's commit tasks (their persisted `verified` receipts) together with any commit created during this run, and require a new commit only for whatever is still outstanding at the Final Step. When nothing is outstanding, an empty-index `/aif-commit` return is success even though `HEAD` did not move; do not call the implementation uncommitted in that case. On `Cancel`, a failed hook, an unusable commit, or changes still outstanding after the run: retain the plan, skip the removal procedure below, and report exactly what remains uncommitted rather than claiming the whole implementation is. A pre-commit `rm` also points the `@` argument at a missing file and breaks commit grouping.
+
+  On the `Verify first` branch the rule depends on Git mode:
+
+  - **`git.enabled = true`** — retain the plan: verification consumes it and the completion handoff still suggests `/aif-commit @<resolved fast plan path>`, which reads grouping from it. Deleting it there would break that command, so a retained plan is the correct outcome, not a skipped cleanup.
+  - **`git.enabled = false`** — offer the deletion prompt **after** verification completes and, on "Yes, delete it", run the `rm` only. No later command reads grouping from the artifact when Git is off, so retaining it would strand the temporary plan instead of protecting anything.
 
   ```
   AskUserQuestion: Would you like to delete the resolved fast plan file? (It's no longer needed)
@@ -120,11 +130,26 @@ If plan setting is `Docs: no` or setting is unset:
   ```
 
   **Based on choice:**
-    - "Yes, delete it" → delete the file:
-      ```bash
-      rm <resolved fast plan path>
-      ```
+    - "Yes, delete it" → run the fast-plan removal procedure below exactly once
     - "No, keep it" → leave the file as is, continue to the next step
+
+  **Fast-plan removal procedure — one deletion step, at most one follow-up commit:**
+
+  ```bash
+  git ls-files --error-unmatch <resolved fast plan path>   # exit 0 = tracked
+  rm <resolved fast plan path>
+  ```
+
+  - untracked/ignored (non-zero exit) → deletion is complete; stop
+  - tracked → stage and commit only that path so the cleanup does not pull unrelated staged work:
+    ```bash
+    git add -A -- <resolved fast plan path>
+    git commit -m "chore: remove completed fast plan" -- <resolved fast plan path>
+    ```
+    Then carry the push decision from the `/aif-commit` that just ran: `Push now` → push again (`git push -u origin <branch>` when the branch has no upstream, otherwise `git push`); `Skip push` → leave the cleanup commit local. If that answer is no longer in context, do not push and report the cleanup commit as local.
+  - `git.enabled = false` → run the `rm` only; skip tracking, staging, and push
+
+  Never run `rm` twice for the same decision. This procedure requires its branch's gate above to pass first: with `git.enabled = true`, never delete the plan while any part of the implementation change set is still uncommitted; with `git.enabled = false`, completed tasks are sufficient.
 
 - **If branch-named full file or ultra bundle directory**:
     - Keep it - documents what was done
@@ -228,14 +253,15 @@ Options:
 AskUserQuestion: All tasks complete. What's next?
 
 Options:
-1. Verify first — Run /aif-verify to check completeness (recommended)
-2. Skip to commit — Go straight to /aif-commit
+1. Verify first — Run /aif-verify @<resolved plan artifact> to check completeness (recommended)
+2. Skip to commit — Go straight to /aif-commit @<resolved plan artifact>
 ```
 
 **Based on choice:**
 
-- "Verify first" → invoke `/aif-verify` → after it completes, continue to context cleanup below
-- "Skip to commit" → invoke `/aif-commit` → after it completes, continue to context cleanup below
+- "Verify first" → invoke `/aif-verify @<resolved plan artifact>` with the explicit plan artifact used for this implementation (required for full-stay and fast plans; harmless and still explicit for branch-stem plans) → after it completes, continue to context cleanup below
+- "Skip to commit" → **when `git.enabled = false`**, do not capture `HEAD` or require a commit: invoke `/aif-commit @<resolved plan artifact>` only if the environment supports it, otherwise continue straight to context cleanup, and treat the implementation as complete rather than uncommitted. **When `git.enabled = true`**, capture the outstanding change set and `git rev-parse HEAD`, then invoke `/aif-commit @<resolved plan artifact>` with the explicit plan artifact used for this implementation (required for full-stay and fast plans; harmless and still explicit for branch-stem plans) → after it returns, judge coverage: this plan's verified commit-task receipts plus any commit created during this run satisfy their portion, and only the change set still outstanding at this point needs a new commit. Continue to context cleanup below when nothing is outstanding, including an empty-index return that left `HEAD` unchanged; otherwise keep the plan, report precisely what is still uncommitted, and stop cleanup.
+- Final Step fast-plan deletion ordering: **when `git.enabled = false`** the resolved fast plan is deletion-eligible on both Final Step branches once the plan-backed tasks are complete, and "Yes, delete it" runs the `rm` only. **When `git.enabled = true`** it is deletion-eligible only on the `Skip to commit` branch, and only after the implementation change set is verifiably committed — never before, because commit grouping reads the artifact through the `@` argument. A canceled commit, a failed hook, an unusable commit, or changes still outstanding after the run means no cleanup: retain the plan and report what remains uncommitted. An accepted deletion runs the fast-plan removal procedure once (single `rm`, one follow-up commit for a tracked path, push handled per the decision `/aif-commit` already applied); if the user keeps the plan, proceed unchanged. On the `Verify first` branch, retain the plan only when `git.enabled = true` — the completion handoff still suggests `/aif-commit @<resolved fast plan path>`, which needs it for grouping; when `git.enabled = false` nothing reads it afterwards, so offer the same deletion prompt after verification and run only the `rm`.
 
 **Context cleanup (after verify or commit):**
 
