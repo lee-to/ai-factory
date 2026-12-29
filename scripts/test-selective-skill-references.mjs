@@ -97,6 +97,26 @@ try {
     }
   }
 
+  // A caller's rendered command must resolve to an installed Kilo workflow,
+  // together with the reference that workflow has to read.
+  {
+    const project = path.join(temp, 'kilocode-grill');
+    const callers = ['aif-plan', 'aif-explore', 'aif-fix'];
+    await installSkills({ projectDir: project, agentId: 'kilocode', skillsDir: getAgentConfig('kilocode').skillsDir,
+      skills: [...callers, 'aif-grill'] });
+    const workflows = path.join(project, '.kilocode/workflows');
+    for (const caller of callers) {
+      assert(fs.readFileSync(path.join(workflows, `${caller}.md`), 'utf8').includes('/aif:grill'), `${caller}: Kilo grill command`);
+    }
+    const grill = path.join(workflows, 'aif-grill.md');
+    assert(fs.existsSync(grill), 'kilocode: /aif:grill has no installed workflow');
+    assert(!fs.existsSync(path.join(project, '.kilocode/skills/aif-grill')), 'kilocode: aif-grill installed as a knowledge skill');
+    assert(fs.readFileSync(grill, 'utf8').includes('(references/GRILL-CONTRACT.md)'));
+    assert(fs.existsSync(path.join(workflows, 'references/GRILL-CONTRACT.md')), 'kilocode: grill contract is unavailable');
+    assert.deepEqual(referenceOwners.get('GRILL-CONTRACT.md'), ['aif-grill'], 'GRILL-CONTRACT.md: colliding flat reference');
+    console.log('PASS kilocode: /aif:grill resolves to an installed workflow and its contract');
+  }
+
   for (const [id, architectureCommand] of [
     ['claude', '/aif-architecture'], ['codex', '$aif-architecture'], ['codex-app', '$aif-architecture'],
     ['kilocode', '/aif:architecture'], ['qwen', '/skills aif-architecture'],
