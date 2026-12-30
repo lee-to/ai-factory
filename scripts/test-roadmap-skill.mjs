@@ -713,6 +713,54 @@ console.log(`roadmap helper tests passed (${routeCases.length} route cases + che
       fs.rmSync(migrateDir, { recursive: true, force: true });
     }
   }
+
+  // Hashes ignore symlinks: an added link must preserve the legacy directory.
+  {
+    const migrateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'aif-kilo-migrate-'));
+    try {
+      const legacyDir = path.join(migrateDir, '.kilocode', 'skills', 'aif-roadmap');
+      fs.mkdirSync(legacyDir, { recursive: true });
+      fs.writeFileSync(path.join(legacyDir, 'SKILL.md'), '# legacy 2.x roadmap dir');
+      const linkTarget = path.join(migrateDir, 'link-target');
+      fs.mkdirSync(linkTarget);
+      fs.symlinkSync(linkTarget, path.join(legacyDir, 'extra-link'), 'junction');
+      const files = { 'SKILL.md': '# legacy 2.x roadmap dir' };
+      const installedHash = hashDir(files);
+      const rawInstalledHash = hashDir(files, { raw: true });
+
+      await updateSkills(migrateAgent({
+        'aif-roadmap': { sourceHash: installedHash, installedHash, rawInstalledHash },
+      }), migrateDir);
+
+      assert.equal(fs.existsSync(legacyDir), true, 'KiloCode update must preserve legacy directory containing a symlink');
+      assert.equal(fs.existsSync(path.join(legacyDir, 'extra-link')), true, 'KiloCode update must not delete the user symlink');
+    } finally {
+      fs.rmSync(migrateDir, { recursive: true, force: true });
+    }
+  }
+
+  // Hashes ignore empty directories: an added empty dir must preserve the legacy directory.
+  {
+    const migrateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'aif-kilo-migrate-'));
+    try {
+      const legacyDir = path.join(migrateDir, '.kilocode', 'skills', 'aif-roadmap');
+      fs.mkdirSync(legacyDir, { recursive: true });
+      fs.writeFileSync(path.join(legacyDir, 'SKILL.md'), '# legacy 2.x roadmap dir');
+      fs.mkdirSync(path.join(legacyDir, 'empty-dir'));
+      const files = { 'SKILL.md': '# legacy 2.x roadmap dir' };
+      const installedHash = hashDir(files);
+      const rawInstalledHash = hashDir(files, { raw: true });
+
+      await updateSkills(migrateAgent({
+        'aif-roadmap': { sourceHash: installedHash, installedHash, rawInstalledHash },
+      }), migrateDir);
+
+      assert.equal(fs.existsSync(legacyDir), true, 'KiloCode update must preserve legacy directory containing an empty directory');
+      assert.equal(fs.existsSync(path.join(legacyDir, 'empty-dir')), true, 'KiloCode update must not delete the user empty directory');
+    } finally {
+      fs.rmSync(migrateDir, { recursive: true, force: true });
+    }
+  }
 }
 
 console.log('KiloCode flat-workflow migration check passed.');

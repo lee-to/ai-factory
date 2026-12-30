@@ -221,6 +221,32 @@ async function hashManagedDirectory(dirPath: string, raw = false): Promise<strin
   return hashManagedFiles(mapped, raw);
 }
 
+/**
+ * `hashManagedDirectory` only sees regular files: symlinks, special files, and
+ * empty directories are invisible to it. Before deleting a legacy directory on
+ * the strength of a hash match, prove every entry is a regular file or a
+ * directory whose subtree contains at least one regular file. Anything else is
+ * untracked user content that must be preserved.
+ */
+async function hasOnlyHashVisibleEntries(dirPath: string): Promise<boolean> {
+  const entries = await fs.readdir(dirPath, { withFileTypes: true });
+  let sawFile = false;
+  for (const entry of entries) {
+    if (entry.isFile()) {
+      sawFile = true;
+      continue;
+    }
+    if (entry.isSymbolicLink() || !entry.isDirectory()) {
+      return false;
+    }
+    if (!await hasOnlyHashVisibleEntries(path.join(dirPath, entry.name))) {
+      return false;
+    }
+    sawFile = true;
+  }
+  return sawFile;
+}
+
 export async function hashManagedFile(filePath: string, relPath: string): Promise<string | null> {
   return hashManagedFiles([{ absPath: filePath, relPath }]);
 }
@@ -1551,7 +1577,8 @@ export async function updateSkills(
           // raw receipt can authorize deleting locally modified legacy content.
           if (previousState?.installedHash && previousState.rawInstalledHash
             && legacyHash === previousState.installedHash
-            && legacyRawHash === previousState.rawInstalledHash) {
+            && legacyRawHash === previousState.rawInstalledHash
+            && await hasOnlyHashVisibleEntries(legacyDir)) {
             logSkillTarget('[FIX] migrate:remove-legacy-flat-skill-dir', {
               runtime: agentInstallation.id,
               skill: skillName,
