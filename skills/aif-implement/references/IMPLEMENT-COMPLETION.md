@@ -28,6 +28,22 @@ What's next?
 Render both suggestions with the explicit artifact path so verification and commit grouping target the same plan instead of a branch-stem plan (required for full-stay and fast plans; harmless and still explicit for branch-stem plans).
 ```
 
+**Requirements report (when the plan has `## Requirements Reconciliation`):**
+add one report line per table row, in table order, with exactly one status:
+`pass | fail | not run | BLOCKED`. Do not merge rows, skip rows, or use
+"partial". `pass` is only for a check executed in this session; a check that
+ran earlier or elsewhere is `not run`. Report a row as `BLOCKED` with its reason
+while its evidence cell still ends with `— BLOCKED: <reason>`; once the original
+check has run, the suffix is removed (Step 3.4) and the row is reported by the
+result. "All tasks completed" must not be claimed while any row is `fail` or
+`BLOCKED`.
+
+```
+Requirements:
+1. <decision / combination> — pass (<command or test>)
+2. <decision / combination> — BLOCKED: <reason>
+```
+
 **Check ROADMAP.md progress:**
 
 If the resolved roadmap artifact exists:
