@@ -109,7 +109,7 @@ report summary
 # Blocked
 do not extract or validate plan_path
 do not read or publish a final plan artifact
-report Status: blocked_external and Blocker: requirement-conflict
+report Status: blocked_external and Blocker: requirement-conflict (or exact blocker returned by plan-polisher such as spec-gap or spec-missing)
 ```
 
 ## Dispatch rules
@@ -124,6 +124,7 @@ report Status: blocked_external and Blocker: requirement-conflict
   - `docs: yes/no/infer` (from user config or default `infer`)
   - `HANDOFF_MODE` and `HANDOFF_TASK_ID` values when `HANDOFF_MODE=1`
   - `HANDOFF_TASK_ID` by itself when manual mode is refining a plan that already has a Handoff annotation
+- Respect resolved `paths.specs` and `workflow.spec_policy` (read-only); never guess undeclared product rules or continue refinement if `plan-polisher` reports `spec-gap` or `spec-missing`.
 - Do NOT pass raw plan content — let plan-polisher read the file itself.
 - On the first dispatch, always include the mode explicitly so plan-polisher uses the correct file location.
 
@@ -179,7 +180,9 @@ path may not exist:
 
 ```
 Status: blocked_external
-Blocker: requirement-conflict
+Blocker: <exact blocker from plan-polisher: requirement-conflict | spec-gap | spec-missing>
 ```
+
+Preserve the exact `blocker` value returned by `plan-polisher` unchanged (never emit a literal `requirement-conflict` when `plan-polisher` returned `spec-gap` or `spec-missing`).
 
 If status is `needs-work`, include actionable next steps so the user knows what to address manually.

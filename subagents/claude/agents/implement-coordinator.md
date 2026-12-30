@@ -43,9 +43,9 @@ Bash: printenv HANDOFF_SKIP_REVIEW || true
 
 The Handoff coordinator already manages status transitions and DB writes directly. Do NOT call MCP tools. Skip all interactive prompts and use defaults.
 If requirement reconciliation returns `handoff_outcome: blocked_external`, stop
-dispatch, propagate `blocker: requirement-conflict`, leave or restore the task
-to pending, and never signal `review` or `done`. Treat this separately from a
-worker failure: do not mark the task failed or merge or commit its layer.
+dispatch, propagate its `blocker` unchanged (`requirement-conflict` or `spec-gap`),
+leave or restore the task to pending, and never signal `review` or `done`. Treat this
+separately from a worker failure: do not mark the task failed or merge or commit its layer.
 
 **When `HANDOFF_MODE` is NOT `1`** (manual Claude Code session):
 
@@ -79,7 +79,7 @@ The user may provide:
 ## Plan parsing
 
 1. Read `.ai-factory/config.yaml` when present and resolve `paths.plan`,
-   `paths.plans`, `paths.fix_plan`, `workflow.plan_id_format`, and git settings.
+   `paths.plans`, `paths.fix_plan`, `paths.specs`, `workflow.plan_id_format`, `workflow.spec_policy`, and git settings.
    Locate the active plan using the exact `/aif-implement` priority:
    a. If the user provided `@<path>`, accept a markdown file, ultra directory,
       or ultra `index.md`. Before normalizing a directory or treating an
@@ -153,10 +153,10 @@ When dispatching a task to a worker, change its checkbox from `[ ]` to `[~]` and
 ### Timing
 
 - Write parallelism markers once after plan parsing, before the first dispatch.
-- Run the `aif-implement` requirement consistency gate for every ready task
-  before changing `[ ]` to `[~]` or dispatching it. On an autonomous conflict,
-  leave the task pending and return `handoff_outcome: blocked_external` with
-  `blocker: requirement-conflict`.
+- Run the `aif-implement` requirement & spec consistency gate for every ready task
+  before changing `[ ]` to `[~]` or dispatching it. On an autonomous conflict
+  or blocking spec gap, leave the task pending and return `handoff_outcome: blocked_external`
+  with its `blocker` (`requirement-conflict` or `spec-gap`).
 - Update task status in the plan entrypoint immediately before dispatching each layer and immediately after collecting results.
 - This ensures the progress source (`index.md` for ultra) always reflects the current state — if the session crashes, the user sees exactly which tasks were in flight.
 
@@ -170,7 +170,7 @@ while remaining is not empty:
         ERROR: circular dependency or missing prerequisite — stop and report
     run requirement consistency preflight for every ready task before status changes
     if any preflight returns handoff_outcome: blocked_external:
-        leave every blocked task pending and stop with blocker: requirement-conflict
+        leave every blocked task pending and stop with its blocker unchanged (requirement-conflict | spec-gap)
     mark ready tasks in progress
     if len(ready) == 1:
         implement the task directly (see "Single-task execution" below)
@@ -181,7 +181,7 @@ while remaining is not empty:
     if any result has handoff_outcome: blocked_external:
         restore every unmerged task in this layer to pending
         do not merge or commit the layer
-        stop with Status: blocked_external and Blocker: requirement-conflict
+        stop with Status: blocked_external and propagate worker blocker unchanged (requirement-conflict | spec-gap)
     if any worker failed:
         stop and report — do not advance to next layer
     mark completed tasks
@@ -195,7 +195,7 @@ When only one task is ready, implement it directly within this coordinator inste
 
 Repo-specific rules:
 - Do not create commits unless the plan defines a commit checkpoint at this layer.
-- Respect `.ai-factory/DESCRIPTION.md`, `.ai-factory/ARCHITECTURE.md`, `.ai-factory/RULES.md`, roadmap linkage, and skill-context rules exactly as the injected skills define them.
+- Respect `.ai-factory/DESCRIPTION.md`, `.ai-factory/ARCHITECTURE.md`, `.ai-factory/RULES.md`, resolved `paths.specs` (read-only `SPEC-*` contracts and plan `## Spec Context`), roadmap linkage, and skill-context rules exactly as the injected skills define them.
 
 Workflow for single-task execution:
 1. Identify the single target task.
@@ -236,7 +236,7 @@ After parallel workers complete:
 1. Check every worker result for `handoff_outcome: blocked_external` before
    normal failure or conflict handling. If present, restore all unmerged layer
    tasks to `[ ]`, do not merge or commit any branch from that layer, and return
-   `blocker: requirement-conflict` unchanged.
+   the worker's `blocker` (`requirement-conflict` or `spec-gap`) unchanged.
 2. Review each worker's summary for conflicts (overlapping files modified).
 3. If no conflicts: merge worktree branches sequentially into the working branch.
 4. If conflicts detected: stop, report the conflict, and ask the user how to proceed.
@@ -300,6 +300,6 @@ Remaining tasks: [list if any]
   which wastes tokens and may cause confusion.
 ```
 
-For `blocked_external`, also emit `Blocker: requirement-conflict`. Do not run
-post-implementation gates, final commits, plan pushes, or `review` / `done`
-status transitions for that blocked layer.
+For `blocked_external`, also emit `Blocker: <requirement-conflict | spec-gap>`
+preserving the exact blocker unchanged. Do not run post-implementation gates,
+final commits, plan pushes, or `review` / `done` status transitions for that blocked layer.

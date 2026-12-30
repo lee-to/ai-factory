@@ -33,9 +33,10 @@ CLI handlers collect input and delegate work to core modules through explicit in
 | Installation and physical paths | `src/core/installer.ts`, `src/core/agents.ts`, `src/core/skill-targets.ts`, `src/core/skill-symlinks.ts`, `src/core/skills-migration.ts` |
 | Skill transformation and MCP | `src/core/template.ts`, `src/core/transformer.ts`, `src/core/transformers/`, `src/core/mcp.ts` |
 | Extension composition | `src/core/extensions.ts`, `src/core/injections.ts`, `src/core/tool-permissions.ts` |
-| Diagnostics | `src/core/command-catalog.ts`, `src/core/worktree-readiness.ts`, `src/core/completion-hook.ts` |
+| Diagnostics | `src/core/command-catalog.ts`, `src/core/worktree-readiness.ts`, `src/core/completion-hook.ts`, `src/core/artifact-audit.ts` |
 | Workflow execution | `src/core/dispatch.ts`, `src/core/dispatch-registry.ts`, `src/core/swarm/` |
 | Instruction records | `src/core/instruction-manifest.ts`, `src/core/instruction-inventory.ts`, `schemas/instruction-manifest.schema.json` |
+| Domain specifications | `src/cli/commands/spec.ts`, `src/core/spec.ts` (barrel), `src/core/spec/` (`markdown`, `hashing`, `ids`, `paths`, `frontmatter`, `discovery`, `declarations`, `external`, `plan-scan`, `plan-pin`, `plan-context`, `scope`, `project`, `check`, `pin`, `trace`, `impact`, `roadmap`, `supersede`, `log`, `types`), `schemas/spec-reports.schema.json` |
 | Skills and checks | `skills/aif-*/SKILL.md`, `scripts/test-skills.sh`, `package.json` |
 
 ## CLI and Installation Contracts

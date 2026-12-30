@@ -214,6 +214,7 @@ To avoid ownership conflicts, artifact writers are command-scoped:
 | `.ai-factory/ARCHITECTURE.md`                                             | `/aif-architecture`   | `/aif-implement` may update structure notes when implementation changes structure              |
 | `.ai-factory/ROADMAP.md`                                                  | `/aif-roadmap`        | `/aif-implement` may mark completed milestones with evidence                                   |
 | `paths.rules_file` (default: `.ai-factory/RULES.md`), `paths.rules/<area>.md`, `rules.<area>` | `/aif-rules` | top-level conventions plus area-rule files and registration                         |
+| `paths.specs/*` (default: `.ai-factory/specs/00-overview.md`, `<NN>-<context>.md`) | `/aif-roadmap ultra` | Domain-Driven Specification with EARS rules, NFRs, and `[MVP]`/`[Out of Scope]` boundaries (read-only downstream) |
 | `paths.research` (default `.ai-factory/RESEARCH.md`) or derived `<parent>/research/<english-slug>/` bundle | `/aif-explore` | regular single file or ultra bundle (token or config) with conditional supporting artifacts |
 | `paths.plan`, `paths.plans/<id>.md`, `paths.plans/<id>/index.md` + phases | `/aif-plan`          | `/aif-improve` refines existing single-file plans and ultra bundles                             |
 | `paths.fix_plan` and `paths.patches/*.md`                                 | `/aif-fix`            | defaults shown; actual paths come from `paths.fix_plan` and `paths.patches`                    |
@@ -226,6 +227,8 @@ Quality commands (`/aif-commit`, `/aif-review`, `/aif-verify`) treat these files
 ## Artifact Metadata
 
 `ai-factory audit-artifacts` reads lightweight YAML frontmatter from markdown artifacts. The schema is intentionally small: it gives teams enough traceability to catch broken links and stale downstream artifacts without requiring a full artifact-management system.
+
+A file whose frontmatter block is present but malformed, or that parses to a YAML sequence, is reported as a failure (non-zero exit) instead of being treated as metadata-less markdown, so a broken artifact cannot silently disappear from the audit. A bare scalar block between `---` lines is treated as a thematic-break pair (ordinary markdown), and files without a frontmatter block remain ordinary markdown.
 
 ```markdown
 ---
@@ -285,7 +288,7 @@ ai-factory audit-artifacts --json
 
 Default discovery scans `.ai-factory`, `docs`, `README.md`, and `AGENTS.md` when those paths exist. Recursive default discovery skips noisy or generated subdirectories such as `qa`, `evolution`, and `evolutions`; pass those paths explicitly when you want to audit them.
 
-This default is intentionally default-layout first; projects that relocate artifact directories through `config.yaml` should pass those paths explicitly until the command becomes config-aware.
+This default is config-aware: default discovery also scans directories relocated through `config.yaml` (`paths.specs`, `paths.plans`, `paths.plan`, `paths.fix_plan`, and `paths.roadmap`) when they sit outside the default targets; pass explicit paths to override discovery.
 
 Positional paths are explicit audit targets. Missing or outside-project explicit targets are failures so CI cannot pass after a typo or file rename. Missing default targets are skipped because many projects do not have every default file. Symlinked targets are canonicalized with `realpath`; a symlink that resolves outside the project is not scanned. For default targets this is a warning, and for explicit targets it is a failure.
 
@@ -329,6 +332,8 @@ Exit codes:
 }
 ```
 
+An existing markdown artifact that cannot be read produces a `fail` finding instead of being silently dropped, and whitespace-only files are skipped entirely - they are neither audited nor counted in `markdown_without_metadata`.
+
 When a PR changes an artifact with downstream links, include an impact note that records the decision for each affected artifact:
 
 ```markdown
@@ -354,8 +359,11 @@ Explicit `/aif-explore ultra <topic>` instead uses
 `.ai-factory/research/<english-topic-slug>/INDEX.md` plus a compatible
 `RESEARCH.md`. C4, ADR, and dependency graph files are conditional. The root is
 derived from the parent of configured `paths.research`, so relocating that file
-also relocates ultra bundles without a second config key. See
-[Research and System Analysis](research.md).
+also relocates ultra bundles without a second config key. When `/aif-roadmap
+ultra init` delegates research to `/aif-explore`, the returned `RESEARCH.md` may
+also include a spec-preparation `## Roadmap Handoff` section before `## Sessions`
+(outside the Active Summary and Sessions markers) alongside the Active Summary.
+See [Research and System Analysis](research.md).
 
 When research influences a plan, `/aif-plan` copies the relevant Active Summary from the selected legacy or bundled `RESEARCH.md` into `## Research Context`. The canonical `Source:` line wraps the exact path in backticks so spaces and brackets remain parseable. That embedded copy is the committed requirements snapshot for implementation and verification.
 
@@ -434,9 +442,13 @@ are preserved, including commas inside quoted names. `/aif-improve` retains the 
 implementation and verification assess completion of each linked milestone separately.
 Completed plans with still-open links remain pending reconciliation even after archiving.
 
-The English linkage/task headings and labels in examples are structural; artifact
-language still applies. Advisors and completion/verification recognize clear
-localized equivalents while preserving exact milestone names/IDs and task IDs.
+The English linkage/task headings and labels in examples are the machine-readable
+contract: spec tooling (`spec pin`, `spec check`, `pin --check`) recognizes only the
+canonical English structural headings (`## Tasks`, `Task <N>`, phase headings,
+`## Milestones`, `## Completed`, `and` connectors for `## Spec Context` refs, `and`/`or` connectors for roadmap milestones). Artifact language still applies
+to prose; translate those headings only if you accept that trace coverage and
+scope-leak detection will not see them. Advisors and completion/verification
+recognize clear localized equivalents while preserving exact milestone names/IDs and task IDs.
 Roadmap-next's copyable request carries the source path and every selection in an
 explicit ordered list; joining names into a prose description alone is insufficient.
 
@@ -462,6 +474,16 @@ Goal: Add OAuth + email login
 Constraints: Must support existing session middleware
 Decisions: Use JWT for API auth
 Open questions: Do we need refresh tokens?
+
+## Spec Context
+Specs:
+- `.ai-factory/specs/00-overview.md` (Version: 1.0.0, Status: accepted, SHA256: <normalized-sha256>, Norm: v1)
+- `.ai-factory/specs/01-auth.md` (Version: 1.0.0, Status: accepted, SHA256: <normalized-sha256>, Norm: v1)
+In-Scope Requirements: SPEC-AUTH-CAP-001, SPEC-AUTH-REQ-001, SPEC-AUTH-REQ-002, SPEC-AUTH-INV-001, SPEC-APP-NFR-001
+Extension Points Reserved: SPEC-AUTH-EXT-001 (OAuth provider interface)
+Deferred (Backlog): SPEC-AUTH-CAP-003
+Excluded (Out of Scope): SPEC-AUTH-CAP-004
+Overridden Global Requirements: SPEC-APP-NFR-001 (01-auth.md)
 
 ## Commit Plan
 - **Commit 1** (tasks 1-3): "feat: add user model and types"

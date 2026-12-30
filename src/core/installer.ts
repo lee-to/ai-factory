@@ -221,6 +221,32 @@ async function hashManagedDirectory(dirPath: string, raw = false): Promise<strin
   return hashManagedFiles(mapped, raw);
 }
 
+/**
+ * `hashManagedDirectory` only sees regular files: symlinks, special files, and
+ * empty directories are invisible to it. Before deleting a legacy directory on
+ * the strength of a hash match, prove every entry is a regular file or a
+ * directory whose subtree contains at least one regular file. Anything else is
+ * untracked user content that must be preserved.
+ */
+async function hasOnlyHashVisibleEntries(dirPath: string): Promise<boolean> {
+  const entries = await fs.readdir(dirPath, { withFileTypes: true });
+  let sawFile = false;
+  for (const entry of entries) {
+    if (entry.isFile()) {
+      sawFile = true;
+      continue;
+    }
+    if (entry.isSymbolicLink() || !entry.isDirectory()) {
+      return false;
+    }
+    if (!await hasOnlyHashVisibleEntries(path.join(dirPath, entry.name))) {
+      return false;
+    }
+    sawFile = true;
+  }
+  return sawFile;
+}
+
 export async function hashManagedFile(filePath: string, relPath: string): Promise<string | null> {
   return hashManagedFiles([{ absPath: filePath, relPath }]);
 }
@@ -1526,6 +1552,50 @@ export async function updateSkills(
     const decision = shouldInstall.get(skillName);
     if (!decision) {
       continue;
+    }
+
+    // Clean up legacy directory layouts when a skill migrates to a flat workflow (e.g. KiloCode aif-roadmap).
+    const sourceSkillDir = path.join(getSkillsDir(), skillName);
+    const resolvedPaths = resolveSkillPaths(projectDir, agentInstallation.skillsDir, agentInstallation.id, skillName, sourceSkillDir);
+    if (resolvedPaths.flat && (!decision.install || installedSet.has(skillName))) {
+      const legacyDir = path.join(projectDir, agentInstallation.skillsDir, skillName);
+      try {
+        ensureTargetWithinRoot(path.join(projectDir, agentInstallation.skillsDir), legacyDir, {
+          rootLabel: 'Skills directory',
+          targetLabel: 'Legacy skill directory',
+          rootDescription: 'skills directory',
+        });
+        const stat = await fs.lstat(legacyDir).catch((error: NodeJS.ErrnoException) => {
+          if (error.code === 'ENOENT') return null;
+          throw error;
+        });
+        if (stat && stat.isDirectory() && !stat.isSymbolicLink()) {
+          const previousState = previousManaged[skillName];
+          const legacyHash = await hashManagedDirectory(legacyDir);
+          const legacyRawHash = await hashManagedDirectory(legacyDir, true);
+          // Update hashes normalize injections and line endings; only a saved
+          // raw receipt can authorize deleting locally modified legacy content.
+          if (previousState?.installedHash && previousState.rawInstalledHash
+            && legacyHash === previousState.installedHash
+            && legacyRawHash === previousState.rawInstalledHash
+            && await hasOnlyHashVisibleEntries(legacyDir)) {
+            logSkillTarget('[FIX] migrate:remove-legacy-flat-skill-dir', {
+              runtime: agentInstallation.id,
+              skill: skillName,
+              legacyDir,
+            });
+            await removeDirectory(legacyDir);
+          } else {
+            console.warn(`Warning: Preserving modified or untracked legacy skill directory "${legacyDir}" after flat workflow migration.`);
+          }
+        }
+      } catch (migrationError) {
+        logSkillTarget('[FIX] migrate:skip-legacy-flat-skill-dir', {
+          runtime: agentInstallation.id,
+          skill: skillName,
+          reason: (migrationError as Error).message,
+        });
+      }
     }
 
     if (decision.install) {

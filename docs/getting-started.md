@@ -150,6 +150,7 @@ ai-factory init --agents cursor --skills commit,plan
 ai-factory init --agents claude --no-skills --mcp github
 ai-factory init --agents claude,cursor --symlinks
 
+
 # Update skills to latest version (also checks for CLI updates)
 ai-factory update
 
@@ -161,6 +162,15 @@ ai-factory upgrade
 
 # Audit artifact metadata links (frontmatter id/depends_on/affects/etc.)
 ai-factory audit-artifacts
+
+# Hash, audit, trace, pin, or analyze modular specifications (paths.specs)
+ai-factory spec hash
+ai-factory spec check --format github
+ai-factory spec status
+ai-factory spec trace
+ai-factory spec pin .ai-factory/plans/feature.md
+ai-factory spec pin --check --all-plans
+ai-factory spec impact SPEC-AUTH-REQ-001
 
 # Discover declared project commands without executing them
 ai-factory commands

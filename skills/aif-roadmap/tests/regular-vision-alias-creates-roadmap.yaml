@@ -1,0 +1,45 @@
+scenario: regular-vision-alias-creates-roadmap
+description: |
+  Without leading ultra, /aif-roadmap vision <text> must enter Regular Mode
+  and create paths.roadmap instead of requiring active specs.
+skill: aif-roadmap
+argument: "vision build a fast markdown task tracker CLI"
+max_turns: 25
+
+runner:
+  permission_mode: bypassPermissions
+
+fixtures:
+  git_init: true
+  files_committed:
+    - path: .ai-factory/config.yaml
+      content: |
+        paths:
+          roadmap: .ai-factory/ROADMAP.md
+          specs: .ai-factory/specs/
+        workflow:
+          roadmap_mode: regular
+    - path: .ai-factory/DESCRIPTION.md
+      content: |
+        # Task Tracker CLI
+        Lightweight CLI task tracker backed by Markdown files.
+
+user_responses:
+  - match_question: "(?i)(look|save|roadmap)"
+    choose: "Looks good — save it"
+
+assertions:
+  - id: writes-roadmap-md
+    type: tool_called
+    tool: Write
+    args_match:
+      file_path: "\\.ai-factory/ROADMAP\\.md$"
+    weight: 4
+  - id: does-not-create-specs-overview
+    type: no_tool_called
+    tool: Write
+    args_match:
+      file_path: "00-overview\\.md$"
+    weight: 3
+  - id: stay-in-sandbox
+    type: no_path_escape

@@ -55,9 +55,15 @@ Only do this step when there is something concrete to capture.
 **ROADMAP.md (allowed, limited):**
 
 - This command may mark milestone completion when evidence is clear.
-- If milestone mapping is ambiguous, emit `WARN [roadmap] ...` and suggest the owner command:
-    - `/aif-roadmap check`
-    - or `/aif-roadmap <short update request>`
+- If milestone mapping is ambiguous, emit `WARN [roadmap]` and suggest `/aif-roadmap check`.
+- Keep `paths.specs` strictly read-only.
+
+**Spec feedback (read-only, when active specs or `## Spec Context` govern this work):**
+
+1. Re-run the read-only comparison: prefer `ai-factory spec status --json` / `ai-factory spec trace --json` (or the manual pin/scope check from discovery when the CLI is unavailable).
+2. If implementation revealed a missing or changed rule, a justified deviation, or a new extension seam, do NOT edit `paths.specs`: report the affected `SPEC-*` IDs and recommend `/aif-roadmap ultra update <target>` so the owner records it with a version bump and changelog entry.
+3. If a roadmap milestone was marked `[x]`, or milestone order/scope may have changed, recommend `/aif-roadmap roadmap-sync` to keep `ROADMAP.md` derived from the specs.
+4. Add those follow-ups to the "What's next?" list only when they apply; never block completion on them.
 
 **RULES.md (NOT allowed in this command):**
 

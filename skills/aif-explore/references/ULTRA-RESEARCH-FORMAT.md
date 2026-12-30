@@ -1,6 +1,6 @@
 # aif-explore Ultra Research Bundle
 
-Use this reference when ultra mode is selected by an explicit `/aif-explore ultra <topic>` request or `workflow.explore_mode: ultra`.
+Use this reference when ultra mode is selected by an explicit `/aif-explore ultra <topic>` request, `workflow.explore_mode: ultra`, or a delegated `/aif-roadmap` research brief.
 Ultra research is a durable analysis bundle, not an implementation plan. Its
 purpose is to preserve evidence, system boundaries, decisions, and unresolved
 questions without forcing every topic through the same documentation set.
@@ -17,6 +17,11 @@ tokens exact because discovery and drift checks depend on them:
   `<!-- aif:sessions:end -->`
 - `## Artifact Index`, `## Active Summary (input for /aif-plan)`, and
   `## Sessions`
+- when requested, `## Roadmap Handoff` and its exact `###` subsection headings
+  (`### Positioning & Boundaries`, `### Market Landscape`,
+  `### Solution Options`, `### Bounded Context Candidates`,
+  `### Glossary Candidates`, `### Cross-Cutting Constraints`,
+  `### Architecture Conflicts`, `### Open Questions & Risks`)
 - metadata keys `Topic:`, `Slug:`, `Updated:`, and `Status:`
 - status values `active`, `paused`, `superseded`, `proposed`, and `accepted`
 - English slugs, Mermaid syntax, traceability IDs, ADR numbers, paths,
@@ -102,6 +107,11 @@ superseded in the index/file, or ask before removing it.
 - `RESEARCH.md` retains the legacy Active Summary and Sessions contract. Its
   Active Summary is the only bundle content copied into a plan's
   `## Research Context` and hashed for drift detection.
+- Optional `## Roadmap Handoff` in `RESEARCH.md` carries spec-shaped evidence for
+  `/aif-roadmap ultra` (positioning, matrices, context/glossary candidates,
+  cross-cutting constraints, architecture conflicts, and open risks). Material
+  conclusions that affect scope, constraints, or options must also be reflected
+  in the Active Summary.
 - C4, ADR, and dependency files explain evidence and rationale. Any conclusion
   that changes requirements or planning scope must also be reflected compactly
   in the `RESEARCH.md` Active Summary before `/aif-plan` consumes it.
@@ -181,6 +191,50 @@ Next step:
 
 Keep optional fields only when they add information. Append sessions exactly as
 regular research does and preserve prior session history verbatim.
+
+## Optional Roadmap Handoff
+
+When an explicit `/aif-roadmap` research brief or user request asks for a
+`## Roadmap Handoff`, add this section to `RESEARCH.md` after the Active Summary
+end marker and before `## Sessions` (outside both marker blocks):
+
+```markdown
+## Roadmap Handoff
+
+### Positioning & Boundaries
+[Audience, differentiator, delivery/tenancy, deployment/scaling topology, extensibility boundary, operational complexity budget, and boundaries; or `N/A — <reason>`.]
+
+### Market Landscape
+[3-4 solution archetypes/competitor classes with strengths, systemic weaknesses, adoption barriers, unmet needs, rejected legacy anti-patterns, and evidence; or `N/A — <reason>`.]
+
+### Solution Options
+[Key subsystems with 2-3 realistic options, concrete Pros and Limitations, recommended approach, and evidence; or `N/A — <reason>`.]
+
+### Bounded Context Candidates
+[Candidate bounded contexts, responsibilities, owned data, non-ownership boundaries, dependency notes, and evidence; candidates only — `/aif-roadmap` confirms with the user; or `N/A — <reason>`.]
+
+### Glossary Candidates
+[Canonical terms, plain-language definitions, owning/context candidate, forbidden synonyms, and evidence; or `N/A — <reason>`.]
+
+### Cross-Cutting Constraints
+[Security/auth, validation, rate limits, pagination/limits, deletion/archiving/snapshot, concurrency/idempotency, observability, retention, tenancy, and other evidenced NFR constraints; or `N/A — <reason>`.]
+
+### Architecture Conflicts
+[Conflicts between findings and the declared `ARCHITECTURE.md` pattern, module boundaries, or dependency rules, with evidence; or `N/A — <reason>`.]
+
+### Open Questions & Risks
+[Unresolved questions, contradictory evidence, and material risks that require user confirmation; or `N/A — <reason>`.]
+```
+
+- Keep the `## Roadmap Handoff` heading and all eight `###` headings in this
+  exact order; render their content in `artifact_language`.
+- Fill every heading with evidence-backed findings (file paths, URLs, issue IDs)
+  or `N/A — <reason>`.
+- Material conclusions that affect scope, constraints, or options must also
+  appear in the self-contained Active Summary. The Roadmap Handoff adds
+  spec-preparation detail alongside the Active Summary and Sessions.
+- Record unresolved questions, risks, and candidates for `/aif-roadmap` to
+  confirm with the user.
 
 ## C4 Templates
 
@@ -336,18 +390,19 @@ verify:
 
 1. `INDEX.md` contains the exact marker once and links `RESEARCH.md`.
 2. `RESEARCH.md` contains intact Active Summary and Sessions markers.
-3. Every Artifact Index link is relative, stays inside the bundle, and exists.
-4. Every generated optional artifact is linked exactly once; no placeholder or
+3. If a Roadmap Handoff was requested, `RESEARCH.md` includes `## Roadmap Handoff` before `## Sessions` with all eight exact `###` headings filled by evidence or `N/A — <reason>`, and material conclusions are also reflected in the Active Summary.
+4. Every Artifact Index link is relative, stays inside the bundle, and exists.
+5. Every generated optional artifact is linked exactly once; no placeholder or
    orphan optional file was created.
-5. Each optional artifact has a concrete inclusion signal from the matrix.
-6. The shared Research Coherence Gate in `SKILL.md` passes for the full linked
+6. Each optional artifact has a concrete inclusion signal from the matrix.
+7. The shared Research Coherence Gate in `SKILL.md` passes for the full linked
    bundle.
-7. Every material Active Summary claim is supported by a linked bundle passage.
-8. Each supporting passage is self-contained: it identifies enough subject,
+8. Every material Active Summary claim is supported by a linked bundle passage.
+9. Each supporting passage is self-contained: it identifies enough subject,
    scope, status, and source for a reader who has only the bundle.
-9. Material C4/ADR/dependency conclusions are reflected in the Active Summary
+10. Material C4/ADR/dependency conclusions are reflected in the Active Summary
    before the bundle is handed to `/aif-plan`.
-10. The bundle contains analysis only: no implementation task checklist and no
+11. The bundle contains analysis only: no implementation task checklist and no
    writes outside the selected bundle.
 
 When evidence is insufficient, apply the shared gate's correction rules and omit

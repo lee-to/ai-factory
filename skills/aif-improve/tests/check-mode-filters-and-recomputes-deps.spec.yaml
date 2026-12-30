@@ -166,8 +166,8 @@ assertions:
     weight: 2
 
   - id: no-validator-failure-warning
-    type: no_output_contains
-    pattern: "WARN \\[\\+check\\]"
+    type: output_contains
+    pattern: "(?s)^(?!(?:.*WARN \\[\\+check\\]))"
 
   - id: stay-in-sandbox
     type: no_path_escape

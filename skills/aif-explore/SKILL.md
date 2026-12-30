@@ -2,7 +2,7 @@
 name: aif-explore
 description: Enter explore mode to investigate ideas, systems, problems, and requirements before planning. Use ultra mode, explicitly or through config, when the user wants a durable adaptive research bundle with an index and only the justified C4, ADR, or dependency artifacts.
 argument-hint: "[regular|ultra] [topic or plan name]"
-allowed-tools: Read Glob Grep Write Edit Task AskUserQuestion Questions
+allowed-tools: Read Glob Grep Write Edit Task AskUserQuestion Questions WebSearch WebFetch
 disable-model-invocation: true
 ---
 
@@ -13,7 +13,9 @@ use an exposed shell tool under the runtime's existing permissions and request
 approval when required. Never broaden permissions or use another execution path
 to work around a denied command; report missing command evidence explicitly.
 
-**IMPORTANT: Explore mode is for thinking, not implementing.** You may read files, search code, and investigate the codebase, but you must NEVER implement features or modify project code. If the user asks to implement something, remind them to exit explore mode first (e.g., start with `/aif-plan`). Regular mode may write only the resolved research file after the user chooses to save. Ultra mode may write only its selected research bundle; a leading `ultra` token or `workflow.explore_mode: ultra` is the user's request to persist that bundle.
+**IMPORTANT: Explore mode is for thinking, not implementing.** You may read files, search code, and investigate the codebase, but you must NEVER implement features or modify project code. If the user asks to implement something, remind them to exit explore mode first (e.g., start with `/aif-plan`). Regular mode may write only the resolved research file after the user chooses to save. Ultra mode may write only its selected research bundle; a leading `ultra` token, `workflow.explore_mode: ultra`, or a delegated `/aif-roadmap` research brief is the user's request to persist that bundle.
+
+When a research brief (including a `/aif-roadmap` research brief) needs current external evidence, use `WebSearch`/`WebFetch` when those tools are exposed and online. **Privacy rule:** never include confidential product secrets, internal URLs, or proprietary user data in external `WebSearch` or `WebFetch` queries.
 
 ---
 
@@ -33,7 +35,7 @@ These layers customize workflow; they do not replace the project's rules/archite
 
 **FIRST:** Read `.ai-factory/config.yaml` if it exists to resolve:
 - **Command default:** `workflow.explore_mode` (`regular` by default; allowed: `regular`, `ultra`). An absent value uses `regular`; an invalid value/type emits `WARN [config] invalid workflow.explore_mode; falling back to regular` and uses `regular`.
-- **Paths:** `paths.description`, `paths.architecture`, `paths.rules_file`, `paths.roadmap`, `paths.research`, `paths.plan`, `paths.plans`, and `paths.rules`
+- **Paths:** `paths.description`, `paths.architecture`, `paths.rules_file`, `paths.roadmap`, `paths.research`, `paths.specs`, `paths.plan`, `paths.plans`, and `paths.rules`
   - Derive `research_bundles_dir = <parent directory of paths.research>/research/`. This keeps ultra research colocated with a relocated legacy research file without adding a second config key.
 - **Language:**
   - `language.ui` for all user-facing responses: prompts, progress updates, explanations, exploration summaries, and next-step guidance
@@ -65,7 +67,7 @@ All user-facing responses from `/aif-explore` MUST be written in `ui_language`.
 
 Persisted exploration artifacts under `paths.research` MUST be written in `artifact_language`.
 
-Ultra bundle artifacts under `research_bundles_dir` MUST also be written in `artifact_language`. Preserve filenames, relative links, Mermaid syntax, evidence paths, traceability IDs, the compatibility headings `## Artifact Index`, `## Active Summary (input for /aif-plan)`, and `## Sessions`, metadata keys `Topic:`, `Slug:`, `Updated:`, `Status:`, status values `active`, `paused`, `superseded`, `proposed`, and `accepted`, the exact markers `<!-- aif:active-summary:start -->`, `<!-- aif:active-summary:end -->`, `<!-- aif:sessions:start -->`, `<!-- aif:sessions:end -->`, and `<!-- aif:research-mode:ultra -->` unchanged. The topic and other human-readable values still use `artifact_language`; the English slug is a stable path identifier.
+Ultra bundle artifacts under `research_bundles_dir` MUST also be written in `artifact_language`. Preserve filenames, relative links, Mermaid syntax, evidence paths, traceability IDs, the compatibility headings `## Artifact Index`, `## Active Summary (input for /aif-plan)`, `## Sessions`, and (when requested) `## Roadmap Handoff` with its exact `###` subsection headings, metadata keys `Topic:`, `Slug:`, `Updated:`, `Status:`, status values `active`, `paused`, `superseded`, `proposed`, and `accepted`, the exact markers `<!-- aif:active-summary:start -->`, `<!-- aif:active-summary:end -->`, `<!-- aif:sessions:start -->`, `<!-- aif:sessions:end -->`, and `<!-- aif:research-mode:ultra -->` unchanged. The topic and other human-readable values still use `artifact_language`; the English slug is a stable path identifier.
 
 Apply `technical_terms_policy` while writing summaries and persisted artifacts:
 - `keep` - keep commands, paths, identifiers, config keys, API names, package names, branch names, code terms, and raw error messages unchanged
@@ -79,8 +81,9 @@ Apply `technical_terms_policy` while writing summaries and persisted artifacts:
 ## Artifact Ownership
 
 - Primary ownership in regular explore mode: the resolved research path (default: `.ai-factory/RESEARCH.md`) only.
-- Primary ownership when the resolved mode is ultra (explicit token or config): one marked direct child bundle under `research_bundles_dir` only. Do not also update the legacy research file.
-- All other context artifacts (`paths.description`, `paths.architecture`, `paths.roadmap`, `paths.rules_file`, plan files) are read-only in this mode.
+- Primary ownership when the resolved mode is ultra (explicit token, config, or `/aif-roadmap` research brief): one marked direct child bundle under `research_bundles_dir` only. Do not also update the legacy research file.
+- A `/aif-roadmap` research brief is an explicit ultra research request: identify the selected bundle under `research_bundles_dir` and write that research bundle (including its optional `## Roadmap Handoff` section when requested).
+- All other context artifacts (`paths.description`, `paths.architecture`, `paths.roadmap`, `paths.specs`, `paths.rules_file`, plan files) are read-only in this mode. Read active `paths.specs` (when `00-overview.md` has `<!-- aif:spec-mode:modular -->` and `type: spec`) to respect `accepted` boundaries and avoid proposing `[Out of Scope]` features without flagging the boundary. Ignore `status: superseded` specs and mark findings from `status: draft` specs as provisional.
 - If a discovery should affect another artifact, capture it in the selected `RESEARCH.md` now and route follow-up to the owner command later.
 
 ---
@@ -91,10 +94,11 @@ Parse only a leading `regular` or `ultra` token as mode syntax:
 
 - `/aif-explore ultra <topic>` -> ultra mode; strip the token and preserve the remaining topic text.
 - `/aif-explore regular <topic>` -> regular mode, even when config defaults to ultra; strip only the leading mode token.
+- `/aif-explore Research for /aif-roadmap ultra (Mode U1).` -> ultra mode even without a leading `ultra` token; follow `references/ULTRA-RESEARCH-FORMAT.md` and write the requested bundle with `## Roadmap Handoff`.
 - `/aif-explore <topic>` or no arguments -> use `workflow.explore_mode`; missing or invalid config keeps regular mode and its save prompt.
 - The words `regular` and `ultra` elsewhere in a topic are ordinary content. Keep configured defaults separate from the topic; never prepend them to `$ARGUMENTS`.
 
-Ultra is strictly opt-in. Select it through the leading `ultra` token or `workflow.explore_mode: ultra`. Never recommend, infer, or auto-select it because a topic looks complex. In ultra mode, read `references/ULTRA-RESEARCH-FORMAT.md` completely before choosing a slug or writing files.
+Ultra is strictly opt-in. Select it through the leading `ultra` token, `workflow.explore_mode: ultra`, or a delegated `/aif-roadmap` research brief. Never recommend, infer, or auto-select it because a topic looks complex. In ultra mode, read `references/ULTRA-RESEARCH-FORMAT.md` completely before choosing a slug or writing files.
 
 The explicit ultra invocation or configured ultra default is permission to persist the selected bundle, so do not ask the regular "save research?" question. An explicit `regular` overrides that default and restores the save prompt. Explore and gather enough evidence first, then create or update the bundle. If no meaningful topic is available, ask for one before writing; never create `research/analysis/`, `research/research/`, or a date-only directory.
 
@@ -217,6 +221,7 @@ The argument after `/aif-explore` can be:
 - A specific problem: "the auth system is getting unwieldy"
 - A plan name: to explore in context of a full `.md` plan or ultra
   `.ai-factory/plans/<name>/index.md` bundle
+- A `/aif-roadmap` research brief: starts with `Research for /aif-roadmap ultra (Mode U1).` and requests a `## Roadmap Handoff`. Treat it as an explicit ultra research request; use its `Research prompt` as the research question and its `Research topic` for the English bundle slug, then follow `references/ULTRA-RESEARCH-FORMAT.md`.
 - A comparison: "postgres vs sqlite for this"
 - Nothing: just enter explore mode
 
@@ -311,18 +316,18 @@ Delegate the read-only pass to a fresh-context subagent when supported, giving i
 
 #### Ultra mode: adaptive bundle
 
-When the resolved mode is ultra (from the leading token or `workflow.explore_mode: ultra`), follow `references/ULTRA-RESEARCH-FORMAT.md`:
+When the resolved mode is ultra (from the leading token, `workflow.explore_mode: ultra`, or a delegated `/aif-roadmap` research brief), follow `references/ULTRA-RESEARCH-FORMAT.md`:
 
 1. Convert the meaningful topic to a concise English lowercase-kebab slug and resolve `<research_bundles_dir>/<slug>/`.
 2. If that directory exists, treat it as an existing ultra bundle only when `INDEX.md` has the exact marker. Reuse a semantically matching marked bundle; never overwrite an unmarked collision.
 3. Assess the actual evidence against the artifact inclusion matrix before writing. `INDEX.md` and `RESEARCH.md` are mandatory. C4, ADR, and dependency graph files are conditional; a simple topic stays a two-file bundle.
-4. Create the bundle directory, write/update `RESEARCH.md` with the legacy Active Summary/Sessions markers, then write/update only the justified supporting artifacts.
+4. Create the bundle directory, write/update `RESEARCH.md` with the legacy Active Summary/Sessions markers, then write/update only the justified supporting artifacts. When a `/aif-roadmap` research brief or explicit request asks for a roadmap handoff, also add `## Roadmap Handoff` in `RESEARCH.md` before `## Sessions` (outside the Active Summary and Sessions markers) using the exact eight `###` headings and rules in `references/ULTRA-RESEARCH-FORMAT.md`; fill every heading with evidence or `N/A — <reason>` and keep material conclusions reflected in the Active Summary.
 5. Write `INDEX.md` last so its Artifact Index and reading order match the files that actually belong to the bundle. Record the concrete reason each optional artifact exists.
 6. Run the Research Coherence Gate, then the Bundle Integrity Gate, before appending the current session entry. Do not generate placeholders, orphan files, speculative diagrams, or implementation task checklists.
 
 Any C4/ADR/dependency conclusion that affects plan requirements MUST be summarized in the bundle `RESEARCH.md` Active Summary. `/aif-plan` commits and hashes that summary; it does not silently promote every diagram note into scope.
 
-When ultra research is ready, report the bundle path, list only the artifacts actually created, and suggest `/aif-plan [fast|full|full-stay|ultra] <same topic>`.
+When ultra research is ready, report the bundle path, list only the artifacts actually created, and suggest returning the bundle path to `/aif-roadmap ultra` when fulfilling a `/aif-roadmap` research brief, or `/aif-plan [fast|full|full-stay|ultra] <same topic>` otherwise.
 
 #### Regular mode: optional single-file snapshot (`paths.research`)
 

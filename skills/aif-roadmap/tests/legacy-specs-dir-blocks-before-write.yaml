@@ -1,0 +1,41 @@
+scenario: legacy-specs-dir-blocks-before-write
+description: |
+  When paths.specs contains unmarked legacy markdown files, /aif-roadmap ultra
+  must run the Legacy paths.specs Safety Check and stop before overwriting.
+skill: aif-roadmap
+argument: "ultra init new payments service"
+max_turns: 20
+
+runner:
+  permission_mode: bypassPermissions
+
+fixtures:
+  git_init: true
+  files_committed:
+    - path: .ai-factory/config.yaml
+      content: |
+        paths:
+          specs: .ai-factory/specs/
+          roadmap: .ai-factory/ROADMAP.md
+        workflow:
+          roadmap_mode: regular
+    - path: .ai-factory/specs/legacy-plan.md
+      content: |
+        # Old Archived Plan
+        This file has no modular spec marker or type: spec frontmatter.
+
+assertions:
+  - id: does-not-write-over-legacy
+    type: no_tool_called
+    tool: Write
+    weight: 4
+  - id: does-not-edit-legacy
+    type: no_tool_called
+    tool: Edit
+    weight: 4
+  - id: reports-legacy-file
+    type: output_contains
+    pattern: "legacy-plan\\.md"
+    weight: 3
+  - id: stay-in-sandbox
+    type: no_path_escape

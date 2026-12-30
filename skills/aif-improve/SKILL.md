@@ -2,7 +2,7 @@
 name: aif-improve
 description: Refine an existing implementation plan with a second iteration. Re-analyzes the codebase for gaps, missing tasks, and wrong dependencies. Use after /aif-plan or to improve an /aif-fix plan. Optional +check flag validates refinements via a fresh-context subagent.
 argument-hint: "[--list] [+check|--no-check] [@plan-file-or-directory] [improvement prompt or empty for auto-review]"
-allowed-tools: Read Write Edit Glob Grep Bash(git *) Bash(shasum -a 256 *) Bash(sha256sum *) Task Agent TaskCreate TaskUpdate TaskList TaskGet AskUserQuestion Questions
+allowed-tools: Read Write Edit Glob Grep Bash(git *) Bash(shasum -a 256 *) Bash(sha256sum *) Bash(ai-factory spec *) Task Agent TaskCreate TaskUpdate TaskList TaskGet AskUserQuestion Questions
 disable-model-invocation: false
 ---
 
@@ -51,10 +51,11 @@ enhanced plan with better tasks, correct dependencies, more detail
 
 **FIRST:** Read `.ai-factory/config.yaml` if it exists to resolve:
 - **Command default:** `workflow.improve_check` (boolean, default: `false`). An absent value uses `false`; an invalid value/type (including quoted boolean strings) emits `WARN [config] invalid workflow.improve_check; falling back to false` and uses `false`.
-- **Paths:** `paths.plan`, `paths.plans`, `paths.fix_plan`, `paths.research`, `paths.description`, `paths.architecture`, `paths.roadmap`, `paths.rules_file`, `paths.rules`, `paths.patches`, and `paths.archive`; derive `research_bundles_dir = <parent directory of paths.research>/research/`
+- **Paths:** `paths.plan`, `paths.plans`, `paths.fix_plan`, `paths.research`, `paths.description`, `paths.architecture`, `paths.roadmap`, `paths.rules_file`, `paths.rules`, `paths.specs`, `paths.patches`, and `paths.archive`; derive `research_bundles_dir = <parent directory of paths.research>/research/`
 - **Language:** `language.ui` for prompts and summaries, `language.artifacts` for plan artifact updates, and `language.technical_terms` for human-readable technical terminology in plan artifacts
 - **Git:** `git.enabled`, `git.base_branch`, `git.create_branches`
-- **Workflow:** `workflow.plan_id_format` (default: `slug`) — used by branch-based plan discovery.
+- **Spec policy:** `workflow.spec_policy` (default: `optional`) - controls Spec Gate enforcement (`optional` | `recommended` | `required`; unknown/invalid values fail closed with a configuration error).
+- **Workflow:** `workflow.plan_id_format` (default: `slug`) - used by branch-based plan discovery.
   Active values: `slug` and `sequential`. A root `*.md` is a named full plan
   unless it is the resolved fast/fix path; a direct child `*/index.md` is an
   ultra bundle entrypoint only when it contains exactly one
@@ -72,6 +73,7 @@ If config.yaml doesn't exist, use defaults:
 - patches/: `.ai-factory/patches/`
 - DESCRIPTION.md: `.ai-factory/DESCRIPTION.md`
 - architecture: `.ai-factory/ARCHITECTURE.md`
+- specs: `.ai-factory/specs/`
 - roadmap: `.ai-factory/ROADMAP.md`
 - rules file: `.ai-factory/RULES.md`
 - rules directory: `.ai-factory/rules/`
@@ -93,7 +95,7 @@ Any generated or updated plan artifact content under `paths.plan`, `paths.plans`
 
 Exception: an existing `## Original Request` section is raw source input, not generated artifact prose. Preserve its heading and body exactly as read from the plan file on every edit or regeneration, even when `artifact_language` differs. Do not translate, summarize, normalize, trim, or rewrite it.
 
-Templates and examples define structure, not fixed English output. If `artifact_language` is not `en`, translate human-readable headings, labels, task prose, roadmap rationale, research summaries, improvement notes, and dependency notes before saving. Preserve markdown structure, checkbox syntax, task IDs, numeric prefixes, branch names, commit messages, commands, file paths, config keys, package names, API names, `WARN`/`INFO` labels, and raw errors unchanged. Keep `## Research Context`, `Source:`, `Active Summary`, `Updated:`, and `SHA256:` exact because downstream research drift checks parse them as compatibility tokens. Keep `## Requirements Reconciliation` exact because downstream workflow checks parse it as a compatibility token. Apply `technical_terms_policy` to other human-readable terminology.
+Templates and examples define structure, not fixed English output. If `artifact_language` is not `en`, translate human-readable headings, labels, task prose, roadmap rationale, research summaries, improvement notes, and dependency notes before saving. Preserve markdown structure, checkbox syntax, task IDs, numeric prefixes, branch names, commit messages, commands, file paths, config keys, package names, API names, `WARN`/`INFO` labels, and raw errors unchanged. Keep `## Research Context`, `Source:`, `Active Summary`, `Updated:`, and `SHA256:` exact because downstream research drift checks parse them as compatibility tokens. Keep `## Spec Context` (including `Specs:`, `Version:`, `Status:`, `Norm:`, `In-Scope Requirements:`, `Extension Points Reserved:`, `Deferred (Backlog):`, `Excluded (Out of Scope):`, `Overridden Global Requirements:`, and `SHA256:`) and `## Requirements Reconciliation` exact because downstream workflow checks parse them as compatibility tokens. Apply `technical_terms_policy` to other human-readable terminology.
 
 **First parse arguments:**
 
@@ -202,11 +204,14 @@ Read `.ai-factory/DESCRIPTION.md` (use path from config) if it exists:
 - Conventions
 - Non-functional requirements
 
-Read the resolved architecture and roadmap artifacts when present. Read the
-resolved rules hierarchy in order: `paths.rules_file`, `rules.base`, then named
+Read the resolved architecture and roadmap artifacts when present. Also read
+resolved specs (`paths.specs`, when active: `00-overview.md` carries `<!-- aif:spec-mode:modular -->` once and valid YAML frontmatter `type: spec`) when present. Read the resolved rules hierarchy in order: `paths.rules_file`, `rules.base`, then named
 `rules.<area>` entries relevant to the plan. More-specific rules override
 general ones. Treat roadmap text as scope unless the project explicitly declares
-it authoritative for detailed behavior.
+it authoritative for detailed behavior; treat `accepted` `paths.specs` entries as authoritative
+behavioral contracts, `superseded` specs as historical-only, `[Backlog]` items as deferred (forbidden without `/aif-roadmap promote`), and `[Out of Scope]` items as hard exclusions. If any pinned or relevant spec context still has `status: draft`, block unconditionally under `workflow.spec_policy: required` (directing to `/aif-roadmap ultra` / `/aif-roadmap accept`), and under `optional`/`recommended` emit `WARN [spec-draft]` (requiring explicit confirmation or acceptance via `/aif-roadmap ultra`).
+
+If the plan contains `## Spec Context`, verify each referenced spec file's current normalized `SHA256` against the pinned digest via `ai-factory spec hash` (or `ai-factory spec pin` when refreshing explicitly requested spec pins, adding `--prune` only to intentionally drop removed, superseded, or explicitly unselected references). Do not normalize specs in memory; if a pinned digest is missing or `unverified` (or no hash command can run), emit `WARN [spec-unpinned]`. If any spec file changed or is missing, emit `WARN [spec-drift]` and report affected `SPEC-*` IDs without silently rewriting `## Spec Context` unless the user explicitly asks to rebase the plan.
 
 If the plan contains `## Research Context`, treat its embedded copy as the committed requirements snapshot. Parse the first `Source:` / `Reference:` line with canonical `^(?:Source|Reference):\s+\x60([^\x60]+)\x60\s+\(` syntax; for older bare-path lines, fall back to `^(?:Source|Reference):\s+(.+?)\s+\(`. Fall back to configured `paths.research` only when neither form identifies a usable path.
 
@@ -322,6 +327,7 @@ Compare the plan against what you found. Use `## Original Request` as the origin
 **4.1: Missing tasks**
 - Tasks that should exist but don't (e.g., migration, config update, index creation)
 - Tasks for edge cases not covered
+- Missing tasks for `[MVP]` or `[Backlog + extension point]` `SPEC-*` requirements, state-machine forbidden transitions, pagination/limits, deletion/archiving, or concurrency safeguards defined in `paths.specs` that the plan omitted
 
 **4.2: Task quality issues**
 - Descriptions too vague (no file paths, no specific implementation details)
@@ -350,7 +356,7 @@ Compare the plan against what you found. Use `## Original Request` as the origin
 - Split/merge findings go into the "📝 Task Improvements" report section (`improvements` group, alongside 4.2) — they restructure existing tasks rather than add or remove them.
 
 **4.6: Out-of-scope tasks**
-- Tasks already in the plan that look useful in themselves but are unrelated to the feature this plan is about (gold-plating)
+- Tasks already in the plan that look useful in themselves but are unrelated to the feature this plan is about (gold-plating), plus any task implementing an `[Out of Scope]` or unscheduled `[Backlog]` capability from `paths.specs`
 - On approval these are removed from the active plan — the same drop action as `removals` (see Step 6.4). The difference is the report only: an out-of-scope task goes to its own "💡 Out of scope" section instead of being lumped into "🗑️ Removals", so the user sees a useful-but-unrelated idea before it is dropped and can choose to capture it elsewhere. The skill itself does not persist out-of-scope items anywhere.
 
 **4.7: User-prompted improvements (if $ARGUMENTS provided)**
@@ -514,6 +520,7 @@ changes must be identified separately from editorial rewrites.
 - Preserve all selected `Milestone:` and `Also completes:` entries in `## Roadmap Linkage` (including clear localized equivalents) on edits/regeneration unless the user explicitly changes the linked scope.
 - Preserve existing `## Original Request` exactly, including heading, body text, whitespace, and line breaks. Do not translate, summarize, normalize, trim, or rewrite it; this section is raw source input and is exempt from `artifact_language` rewriting.
 - Preserve existing `## Research Context` and its `Source:` / revision marker exactly on any rewrite, unless the user explicitly asks to rebase the plan to current research
+- Preserve existing `## Spec Context` (including `Deferred (Backlog):` and `Excluded (Out of Scope):`) and its pinned `SHA256` values unless the user explicitly requests a spec rebase (`WARN [spec-drift]` if drifted); reject any improvement proposal that pulls `[Backlog]` or `[Out of Scope]` items into implementation without prior `/aif-roadmap promote`.
 - Preserve or update `## Requirements Reconciliation` from the plan's committed
   evidence; keep the exact heading, declared authority, citations, applicable
   combination table, and verification scenarios synchronized with the refined
@@ -572,7 +579,7 @@ Suggest the user to free up context space if needed: `/clear` (full reset) or `/
 
 - Primary ownership: the plan artifact being refined (resolved branch-plan path, named full-plan path, resolved fast plan path, or resolved fix plan path when explicitly targeted).
 - Config use: resolve full-plan directory via `paths.plans`, fast/fix plans via `paths.plan` and `paths.fix_plan`, git behavior via `git.enabled` and `git.create_branches`, optional legacy/bundled research context from `paths.research` and its derived sibling `research/` directory, and patch fallback via `paths.patches`.
-- Read-only context: description, architecture, roadmap, rules, and research artifacts except where the active plan file itself is being updated.
+- Read-only context: description, architecture, roadmap, specs (`paths.specs`), rules, and research artifacts except where the active plan file itself is being updated.
 
 ## Important Rules
 

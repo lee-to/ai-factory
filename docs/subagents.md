@@ -144,6 +144,8 @@ agy --agent implement-coordinator
 
 To stay compatible with Claude Code subagent constraints, it does **not** try to spawn nested workers. When the injected skill instructions mention delegated exploration, the agent replaces that with direct `Read`/`Glob`/`Grep`/`Bash` work inside the same context.
 
+When `paths.specs` is active (or `workflow.spec_policy` is not `optional`), `plan-polisher` also applies the spec gate: it reads `paths.specs` read-only, keeps `## Spec Context` as committed input, and may stop with `Status: blocked_external` and `Blocker: spec-gap` or `spec-missing` instead of guessing product rules. `plan-coordinator` propagates that exact blocker unchanged.
+
 `plan-coordinator` sits above `plan-polisher`. It is a **top-level agent** that must be started with `claude --agent plan-coordinator` because it needs to spawn `plan-polisher` as a subagent.
 
 It automates the iterative refinement loop:
@@ -222,6 +224,8 @@ Safety constraints:
 - workers are forbidden from creating commits
 
 This agent is useful when the plan has clearly independent tasks. For simple linear plans where every task depends on the previous one, it falls back to sequential execution automatically.
+
+When the plan carries `## Spec Context`, the coordinator and its workers treat `paths.specs` as read-only contracts. A blocked task returns `Status: blocked_external` with the exact `Blocker` (`requirement-conflict` or `spec-gap`), and the coordinator propagates it unchanged without merging or committing that layer.
 
 ### Plan annotation
 

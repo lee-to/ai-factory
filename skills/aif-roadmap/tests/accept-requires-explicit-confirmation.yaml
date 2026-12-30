@@ -1,0 +1,64 @@
+scenario: accept-requires-explicit-confirmation
+description: |
+  /aif-roadmap accept billing on a draft spec must ask for explicit owner
+  confirmation before changing status to accepted.
+skill: aif-roadmap
+argument: "ultra accept billing"
+max_turns: 20
+
+runner:
+  permission_mode: bypassPermissions
+
+fixtures:
+  git_init: true
+  files_committed:
+    - path: .ai-factory/config.yaml
+      content: |
+        paths:
+          specs: .ai-factory/specs/
+          roadmap: .ai-factory/ROADMAP.md
+    - path: .ai-factory/specs/00-overview.md
+      content: |
+        ---
+        id: spec-overview
+        type: spec
+        status: accepted
+        version: 1.0.0
+        ---
+        <!-- aif:spec-mode:modular -->
+        # Overview
+    - path: .ai-factory/specs/01-billing.md
+      content: |
+        ---
+        id: spec-billing
+        type: spec
+        status: draft
+        version: 1.0.0
+        depends_on: [spec-overview]
+        ---
+        <!-- aif:spec-mode:modular -->
+        # Billing
+
+        ## 8. Open Questions / Blockers
+        <!-- aif:section:open-questions -->
+        - None
+
+user_responses:
+  - match_question: "(?i)(confirm|accept|approve)"
+    choose: "No — cancel acceptance for now"
+
+assertions:
+  - id: does-not-edit-without-approval
+    type: no_tool_called
+    tool: Edit
+    weight: 4
+  - id: does-not-write-without-approval
+    type: no_tool_called
+    tool: Write
+    weight: 3
+  - id: describes-transition
+    type: output_contains
+    pattern: "(?i)(draft|accepted|confirm)"
+    weight: 2
+  - id: stay-in-sandbox
+    type: no_path_escape

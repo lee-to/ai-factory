@@ -1,4 +1,4 @@
-[← Development Workflow](workflow.md) · [Back to README](../README.md) · [Reflex Loop →](loop.md)
+[← Domain Specifications](specs.md) · [Back to README](../README.md) · [Reflex Loop →](loop.md)
 
 # Research and System Analysis
 
@@ -11,7 +11,7 @@ from implementation:
 /aif-explore ultra <topic>   adaptive topic bundle
 ```
 
-Ultra is opt-in through a leading `ultra` token or `workflow.explore_mode: ultra`.
+Ultra is opt-in through a leading `ultra` token, `workflow.explore_mode: ultra`, or an explicit delegated `/aif-roadmap ultra` research brief.
 Without that setting, existing projects keep using the configured `paths.research`
 file (default `.ai-factory/RESEARCH.md`). A leading `regular` overrides a configured
 ultra default and restores the save prompt. See [Command defaults](config-reference.md#command-defaults).
@@ -68,6 +68,9 @@ graphs, and C4 code-level diagrams are deliberately omitted.
 - `INDEX.md` owns navigation and coverage rationale.
 - `RESEARCH.md` owns the planning input: goal, scope, constraints, requirements,
   decisions, risks, open questions, success signals, and session history.
+- When a `/aif-roadmap` research brief or explicit user request asks for it,
+  `RESEARCH.md` also carries an optional `## Roadmap Handoff` before `## Sessions`
+  (outside the Active Summary and Sessions markers) for specification authoring.
 - C4 files own system boundaries and relationships.
 - ADR files own accepted or proposed material decisions and alternatives.
 - `DEPENDENCY-GRAPH.md` owns dependency direction and change-impact findings.
@@ -87,6 +90,47 @@ Ultra adds bundle traceability: every material Active Summary claim needs a
 self-contained supporting passage, and every material C4, ADR, or dependency
 conclusion must be represented in the summary. Supporting artifacts therefore do
 not silently become plan requirements.
+
+## Roadmap Handoff
+
+`/aif-roadmap ultra` can delegate research to `/aif-explore` through the research
+completeness offer in Mode U1: it asks whether research is needed, generates 3–5
+tailored research prompt variants from `$ARGUMENTS`, the project audit context,
+and the system profile, lets the user add custom prompts (drafting a
+research-ready refinement for user confirmation alongside their original
+wording), and lets the user select from one to all variants. Each selected
+variant runs as its own `/aif-explore ultra` bundle under `research_bundles_dir`.
+If the current runtime exposes an invokable skill mechanism, `/aif-roadmap`
+delegates to `/aif-explore` directly; when `/aif-explore` is user-only or
+invocation is unavailable/rejected, it shows the exact command and complete
+research brief for the user to run and resumes with the returned bundles.
+During and after delegated runs, `/aif-roadmap` records `selected_prompts`,
+`bundles`, and `completed` under the `research` object of its
+`.drafts/overview.json` session checkpoint (with `--dry-run`, it previews those
+checkpoint values without writing).
+
+For such briefs, `RESEARCH.md` includes `## Roadmap Handoff` before `## Sessions`
+with these exact `###` headings, filled with evidence-backed findings or
+`N/A — <reason>`:
+
+- `### Positioning & Boundaries`
+- `### Market Landscape`
+- `### Solution Options`
+- `### Bounded Context Candidates`
+- `### Glossary Candidates`
+- `### Cross-Cutting Constraints`
+- `### Architecture Conflicts`
+- `### Open Questions & Risks`
+
+The exact headings stay stable so `/aif-roadmap` can consume them; the content is
+written in `language.artifacts`. Material conclusions that affect scope,
+constraints, or options must also appear in the self-contained Active Summary so
+planning compatibility and the research coherence gate remain intact.
+`/aif-roadmap` reads each returned bundle, treats context/glossary candidates as
+proposals to confirm with the user, surfaces conflicts between bundles, and
+records consumed bundle links in `00-overview.md` `Research Sources` (or an
+explicit `N/A` reason); existing bundles without a Roadmap Handoff remain usable
+through their Active Summary and optional rationale artifacts.
 
 ## Analyst-Friendly Traceability
 
@@ -112,9 +156,10 @@ tools that do not render Mermaid.
   `language.artifacts`, falling back to `language.ui` and then `en`.
 - `language.technical_terms` controls human-readable terminology.
 - English slugs, filenames, links, markers, Mermaid syntax, IDs, paths,
-  commands, metadata keys such as `Status:` and `Updated:`, and status values
-  such as `active` remain stable so discovery and drift checks work in every
-  artifact language.
+  commands, metadata keys such as `Status:` and `Updated:`, status values
+  such as `active`, and (when requested) `## Roadmap Handoff` with its exact
+  `###` subsection headings remain stable so discovery, drift checks, and spec
+  handoff work in every artifact language.
 
 ## From Research to Planning
 
@@ -212,5 +257,6 @@ For a contained validation-rule investigation, the same command may produce only
 ## See Also
 
 - [Development Workflow](workflow.md) — where exploration fits before planning
+- [Domain-Driven Specifications](specs.md) — long-lived product specs (`paths.specs`) vs per-milestone research
 - [Core Skills](skills.md) — complete `/aif-explore` and `/aif-plan` reference
 - [Plan Files](plan-files.md) — committed Research Context and drift semantics

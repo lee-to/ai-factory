@@ -37,12 +37,12 @@ These layers customize workflow; they do not replace the project's rules/archite
 
 ## 1. Load context and mode
 
-Read `.ai-factory/config.yaml` when present. Resolve `paths.roadmap`, `paths.plan`,
+Read `.ai-factory/config.yaml` when present. Resolve `paths.roadmap`, `paths.specs`, `paths.plan`,
 `paths.plans`, `paths.fix_plan`, `paths.archive`, `paths.description`,
 `paths.architecture`, `paths.rules_file`, `paths.rules`, `rules.*`, and UI/technical
-term language. Default paths are all under `.ai-factory/`: `ROADMAP.md`, `PLAN.md`,
+term language. Default paths are all under `.ai-factory/`: `ROADMAP.md`, `specs/`, `PLAN.md`,
 `plans/`, `FIX_PLAN.md`, `archive/`, `DESCRIPTION.md`, `ARCHITECTURE.md`, `RULES.md`, `rules/`.
-Read the actual roadmap and available description/architecture/applicable rules.
+Read the actual roadmap and available description/architecture/applicable rules (plus active `paths.specs` `00-overview.md` read-only when present so `Target Milestone`, `SPEC-*` context status, and `Spec Context` readiness inform the recommendation). Ignore `status: superseded` specs and treat `status: draft` specs as provisional.
 Missing roadmap → suggest `/aif-roadmap` and stop; do not generate one here.
 
 Resolve the mode once:

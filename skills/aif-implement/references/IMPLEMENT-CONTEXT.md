@@ -2,7 +2,7 @@
 
 Use the resolved config from Step 0:
 
-- **Paths:** description, architecture, RULES.md, roadmap, research, plan files, patches, and rules dir
+- **Paths:** description, architecture, RULES.md, roadmap, specs (`paths.specs`), research, plan files, patches, and rules dir
 - **Language:** `language.ui` for prompts, `language.artifacts` for generated content
 - **Rules hierarchy:** the resolved RULES.md file + `rules.base` + named `rules.<area>` entries
 
@@ -18,6 +18,11 @@ Use the resolved config from Step 0:
 - Dependency rules (what depends on what)
 - Layer/module boundaries and communication patterns
 - Follow these conventions when implementing — file placement, imports, module boundaries
+
+**Read the resolved domain specification (`paths.specs`, default: `.ai-factory/specs/`)** when `00-overview.md` satisfies `is_active_spec` (`<!-- aif:spec-mode:modular -->` once outside fenced blocks AND valid `type: spec` frontmatter) or files pinned by `## Spec Context` exist:
+
+- Treat `paths.specs` as **strictly read-only**.
+- Honor `In-Scope` `SPEC-*` behavioral rules, state-machine transitions, NFR bounds (pagination, concurrency, deletion/archiving), reserved `[Backlog + extension point]` contracts, and `Excluded (Out of Scope)` boundaries.
 
 **Read the resolved RULES.md path** if it exists:
 

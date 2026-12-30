@@ -51,14 +51,19 @@ Comprehensive security checklist based on OWASP Top 10 (2021) and industry best 
 ## Config
 
 **FIRST:** Read `.ai-factory/config.yaml` if it exists to resolve:
-- **Paths:** `paths.security`
+- **Paths:** `paths.security`, `paths.specs` (default: `.ai-factory/specs/`)
+- **Workflow:** `workflow.spec_policy` (`optional` | `recommended` | `required`; default `optional`; unknown/invalid values fail closed with a configuration error)
 - **Language:** `language.ui` for prompts, audit summaries, and next-step guidance; `language.artifacts` for the ignored-item state artifact; `language.technical_terms` for human-readable technical terminology in the ignored-item artifact
 
 If config.yaml doesn't exist, use defaults:
 - SECURITY.md: `.ai-factory/SECURITY.md`
+- `paths.specs`: `.ai-factory/specs/`
+- `workflow.spec_policy`: `optional`
 - `ui_language`: `en`
 - `artifact_language`: `en`
 - `technical_terms_policy`: `keep`
+
+If active specs exist in `paths.specs` (`00-overview.md` with `<!-- aif:spec-mode:modular -->` once outside fenced code blocks and frontmatter, and `type: spec`), read `00-overview.md` read-only (`Early Security Gate Trigger`, `SPEC-APP-NFR-*`) and prioritize contexts/endpoints marked for security gating. Ignore `status: superseded` specs and flag `status: draft` specs as provisional (`WARN [spec-draft]`; blocking under `workflow.spec_policy: required`).
 
 Resolved language values:
 - `ui_language = language.ui || "en"`

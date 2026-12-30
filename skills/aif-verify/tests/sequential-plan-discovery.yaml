@@ -34,7 +34,8 @@ runner:
     - Read
     - Glob
     - Grep
-    - Bash(git *)
+    - Bash(git diff *)
+    - Bash(git branch --show-current)
     - Bash(pwd)
     - Bash(basename *)
     - Bash(cd *)

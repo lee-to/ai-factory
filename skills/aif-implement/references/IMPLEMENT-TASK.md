@@ -20,21 +20,26 @@ silently make the architectural choice that ultra was meant to pre-plan.
 
 Before marking a behavior-changing task in progress:
 
-1. Read the plan's `## Requirements Reconciliation` section when present.
+1. Read the plan's `## Requirements Reconciliation` and `## Spec Context` sections when present.
    Resolve citations to the selected research source against the embedded
    `## Research Context`, which remains the committed requirements snapshot.
    Use the live research file only for the Step 0.2 drift warning; never use it
    to change task requirements without an explicit rebase. Re-read relevant
-   passages from other cited authoritative sources.
+   passages from other cited authoritative sources, including `paths.specs` files
+   referenced by `## Spec Context`.
 2. Apply a source-priority hierarchy only when it is declared by the user or
    project. Treat roadmap text as scope rather than a detailed contract unless
-   explicitly declared otherwise.
-3. Compare the task's proposed behavior with the cited requirements. If they
-   clearly conflict, emit `ERROR [requirement-conflict]`, leave the task pending,
-   and STOP. In manual mode, ask for clarification. In `HANDOFF_MODE=1`, do not
-   prompt; return `handoff_outcome: blocked_external` so the coordinator can
-   route the task, and do not signal implementation completion or review.
-   Do not implement first and rewrite a requirement artifact afterwards.
+   explicitly declared otherwise. Ignore `status: superseded` specs as active contracts, treat `[Out of Scope]` entries as hard exclusions, and treat `[Backlog]` (`Deferred (Backlog)`) entries as non-implementable without prior `/aif-roadmap promote` (for `[Backlog + extension point]`, implement only the reserved `EXT` seam contract). If a governing spec context is `status: draft`, block unconditionally under `workflow.spec_policy: required` with `ERROR [spec-gap]` (detail: `spec-draft`; `handoff_outcome: blocked_external` in `HANDOFF_MODE=1`), or under `optional`/`recommended` emit `WARN [spec-draft]` (and in `HANDOFF_MODE=1`, stop with `ERROR [spec-gap]` (detail: `spec-draft`) unless the caller/owner explicitly confirms the draft).
+3. Compare the task's proposed behavior with the cited requirements and spec
+   contracts (`SPEC-*-REQ-*`, `SPEC-*-INV-*`, `SPEC-*-NFR-*`, `SPEC-*-EXT-*`). If they clearly
+   conflict, pull in `[Backlog]`/`[Out of Scope]`, or a required product/behavioral/data-model rule is missing and
+   cannot be satisfied without guessing (`spec-gap`), emit
+   `ERROR [requirement-conflict]` (or `ERROR [spec-gap]`), leave the task
+   pending, and STOP. In manual mode, ask for clarification or route to
+   `/aif-roadmap ultra update`. In `HANDOFF_MODE=1`, do not prompt; return
+   `handoff_outcome: blocked_external` so the coordinator can route the task,
+   and do not signal implementation completion or review. Do not implement first
+   and rewrite a requirement or spec artifact afterwards.
 4. If behavior depends on independent selectors, states, modes, or input shapes,
    confirm that the task covers each applicable supported combination across
    validation, persistence, output/transition, and side effects. Do not infer a
@@ -58,7 +63,7 @@ TaskUpdate(taskId, status: "in_progress")
 - Follow existing code patterns
 - **NO tests unless plan includes test tasks**
 - **NO reports or summaries**
-- Treat requirement, research, roadmap, rules, and architecture artifacts as
+- Treat requirement, spec (`paths.specs`), research, roadmap, rules, and architecture artifacts as
   read-only unless the active task explicitly requires changing the owning
   artifact. This does not block the factual context maintenance explicitly
   allowed later in this workflow, but those updates must not change behavioral

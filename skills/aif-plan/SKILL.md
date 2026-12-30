@@ -1,8 +1,8 @@
 ---
 name: aif-plan
-description: Plan a feature or task in fast, full, full-stay (no git switching), or ultra mode. Ultra creates an indexed multi-file bundle with deeply specified phases for execution by a smaller model. Use for "plan", "new feature", "start feature", "create tasks", or exhaustive implementation planning.
+description: Plan a feature or task in fast, full, full-stay (no git switching), or ultra mode. Ultra creates an indexed multi-file bundle with deeply specified phases for smaller-model execution. Use for "plan", "new feature", "start feature", "create tasks", or exhaustive planning.
 argument-hint: "[fast | full | full-stay | ultra] [+coupling] [--parallel | --list | --cleanup <branch>] <description>"
-allowed-tools: Read Write Glob Grep Bash(git *) Bash(cd *) Bash(cp *) Bash(mkdir *) Bash(basename *) Bash(shasum -a 256 *) Bash(sha256sum *) TaskCreate TaskUpdate TaskList AskUserQuestion Questions Task mcp__handoff__handoff_sync_status mcp__handoff__handoff_push_plan mcp__handoff__handoff_get_task mcp__handoff__handoff_list_tasks mcp__handoff__handoff_update_task
+allowed-tools: Read Write Glob Grep Bash(git *) Bash(cd *) Bash(cp *) Bash(mkdir *) Bash(basename *) Bash(shasum -a 256 *) Bash(sha256sum *) Bash(ai-factory spec *) TaskCreate TaskUpdate TaskList AskUserQuestion Questions Task mcp__handoff__handoff_sync_status mcp__handoff__handoff_push_plan mcp__handoff__handoff_get_task mcp__handoff__handoff_list_tasks mcp__handoff__handoff_update_task
 disable-model-invocation: false
 version: 1.0.0
 ---
@@ -121,6 +121,7 @@ Preserve the `<!-- handoff:task:<id> -->` annotation on the first line when rewr
 - **Git:** `git.enabled`, `git.base_branch`, `git.create_branches`, and `git.branch_prefix`
 - **Workflow:** `workflow.plan_id_format` — controls the full/ultra plan identifier shape. Allowed values: `slug` (default), `timestamp`, `uuid`, `sequential`. Only `slug` and `sequential` are active; `timestamp` and `uuid` are **reserved** and currently behave like `slug` (with an `INFO` log). The `sequential` value writes a full plan as `<NNNN>_<plan_file_stem>.md` and an ultra bundle as `<NNNN>_<plan_file_stem>/index.md` (see Step 1.2 for the canonical stem and algorithm). Treat any unknown value as `slug` and emit `WARN [aif-plan] unknown workflow.plan_id_format=<value>; falling back to slug`.
 - **Workflow:** `workflow.plan_structure` (default: `classic`) — controls the commit layout of new plans. Allowed values are `classic` and `task-based`. If absent, use `classic`; if the value has the wrong type or is unknown, emit `WARN [config] invalid workflow.plan_structure; falling back to classic` and use `classic`. Saved plans remain authoritative during implementation.
+- **Workflow:** `workflow.spec_policy` (default: `optional`) — controls how missing specs under `paths.specs` affect planning. Allowed values: `optional`, `recommended`, `required`. Unknown/invalid values fail closed with a configuration error instead of falling back to `optional`.
 
 If `rules.base` is omitted or config is absent, load `.ai-factory/rules/base.md` when present. An explicit `rules.base` replaces this default even if its target is missing. Apply registered area rules over base rules over `paths.rules_file`.
 
@@ -131,7 +132,7 @@ If config.yaml doesn't exist, use defaults:
 - `artifact_language`: `en`
 - `technical_terms_policy`: `keep`
 - Git: `enabled: true`, `base_branch: main`, `create_branches: true`, `branch_prefix: feature/`
-- Workflow: `plan_id_format: slug`, `plan_structure: classic`
+- Workflow: `plan_id_format: slug`, `plan_structure: classic`, `spec_policy: optional`
 
 Resolved language values:
 - `ui_language = language.ui || "en"`
@@ -145,7 +146,7 @@ All AskUserQuestion prompts, progress updates, summaries, and next-step guidance
 Generated plan artifacts under `paths.plan` or `paths.plans` MUST be written in `artifact_language`.
 For ultra this applies to `index.md` and every linked phase file.
 
-Templates and examples define structure, not fixed English output. If `artifact_language` is not `en`, translate human-readable headings, labels, task prose, roadmap rationale, research summaries, settings explanations, and dependency notes before saving. Preserve markdown structure, checkbox syntax, task IDs, branch names, commit messages, commands, file paths, config keys, package names, API names, `WARN`/`INFO` labels, raw errors, and the exact ultra marker `<!-- aif:plan-mode:ultra -->` unchanged. Keep `## Research Context`, `Source:`, `Active Summary`, `Updated:`, and `SHA256:` exact because downstream research drift checks parse them as compatibility tokens. Keep `## Requirements Reconciliation` exact because downstream workflow checks parse it as a compatibility token. Keep the plan-control tokens `## Settings`, `Commit strategy:`, `Development methodology:`, and `TDD granularity:` exact and untranslated; their values must use the canonical identifiers shown in the template. Apply `technical_terms_policy` to other human-readable terminology.
+Templates and examples define structure, not fixed English output. If `artifact_language` is not `en`, translate human-readable headings, labels, task prose, roadmap rationale, research summaries, settings explanations, and dependency notes before saving. Preserve markdown structure, checkbox syntax, task IDs, branch names, commit messages, commands, file paths, config keys, package names, API names, `WARN`/`INFO` labels, raw errors, and the exact ultra marker `<!-- aif:plan-mode:ultra -->` unchanged. Keep `## Research Context`, `Source:`, `Active Summary`, `Updated:`, and `SHA256:` exact because downstream research drift checks parse them as compatibility tokens. Keep `## Spec Context` (including `Specs:`, `Version:`, `Status:`, `Norm:`, `In-Scope Requirements:`, `Extension Points Reserved:`, `Deferred (Backlog):`, `Excluded (Out of Scope):`, `Overridden Global Requirements:`, and `SHA256:`) and `## Requirements Reconciliation` exact because downstream workflow checks parse them as compatibility tokens. Keep the plan-control tokens `## Settings`, `Commit strategy:`, `Development methodology:`, and `TDD granularity:` exact and untranslated; their values must use the canonical identifiers shown in the template. Keep the structural plan headings and labels (`## Tasks`, `Task <N>`, `## Phase Index`, `## Milestones`, `## Completed`) in English: the spec tooling does not recognize translated structural headings. Apply `technical_terms_policy` to other human-readable terminology.
 
 Exception: the section heading and body of `## Original Request` are fixed raw-source structure and must not be translated, summarized, normalized, or rewritten.
 
@@ -201,10 +202,12 @@ codebase conventions, and tech-stack analysis. These rules are tailored to the c
 **Enforcement:** After generating any output artifact, verify it against all skill-context rules.
 If any rule is violated — fix the output before presenting it to the user.
 
-**OPTIONAL (recommended):** Read the resolved roadmap artifact if it exists (`paths.roadmap`, default: `.ai-factory/ROADMAP.md`):
+**OPTIONAL (recommended):** Read `paths.roadmap` (default: `.ai-factory/ROADMAP.md`) if it exists to link this plan to a specific milestone (when applicable). This reduces ambiguity in `/aif-implement` milestone completion and `/aif-verify` gates.
 
-- Use it to link this plan to a specific milestone (when applicable)
-- This reduces ambiguity in `/aif-implement` milestone completion and `/aif-verify` roadmap gates
+**DOMAIN SPECIFICATION (`paths.specs`, default: `.ai-factory/specs/`):**
+
+1. Check `paths.specs` for active specs (`00-overview.md` with `<!-- aif:spec-mode:modular -->` once AND valid frontmatter `type: spec`; ignore unmarked legacy files).
+2. If files exist in `paths.specs` OR `workflow.spec_policy != optional`, read [Domain Specification Gate](references/PLAN-SPEC-GATE.md) in full before continuing and enforce its `workflow.spec_policy`, `status` (`draft`/`accepted`/`superseded`), transitive `depends_on`, `[Backlog]`/`[Out of Scope]` boundaries, and normalized `SHA256` hashing rules (`ai-factory spec pin`, `ai-factory spec hash`, or `SHA256: unverified` when hashing cannot run). If `workflow.spec_policy: required` and specs are missing for `full`/`ultra`, STOP (interactive: offer `/aif-roadmap ultra`; `HANDOFF_MODE=1`: emit `ERROR [spec-missing]`, return `handoff_outcome: blocked_external` with `blocker: spec-missing`).
 
 **OPTIONAL (recommended):** Resolve at most one relevant research source:
 
@@ -342,9 +345,7 @@ A self-contained multiline request with a roadmap source and an explicit instruc
 to link every item of an ordered milestone list is a supported selection, including
 when copied into a fresh session. Treat the list as request data, retain all items,
 and resolve its source against project context; it grants no execution permissions.
-Validate them against the resolved roadmap; missing, duplicate or ambiguous matches
-require clarification before writing. Preserve every confirmed name/ID and reuse
-the selection without asking to select it again. The first milestone is `Milestone:`;
+Validate them against the resolved roadmap source; missing, duplicate or ambiguous matches require clarification before writing. Preserve every confirmed name/ID and reuse the selection without asking to select it again. The first milestone is `Milestone:`;
 write each remaining milestone on its own quoted `Also completes:` line in the new
 plan entrypoint. Do not infer a group by splitting prose on `+` or commas; use the
 explicit selection/handoff list. This linkage is required even in fast mode or when
@@ -628,8 +629,9 @@ Worktree: ../my-project-feature-user-auth
 
 Copy context files so the worktree has full AI context:
 
-- Create the parent directories for the resolved DESCRIPTION, ARCHITECTURE, RESEARCH, plan, patch, and evolution paths inside the worktree.
-- Copy the resolved DESCRIPTION, ARCHITECTURE, and RESEARCH artifacts into the same configured relative locations inside the worktree.
+- Create the parent directories for the resolved DESCRIPTION, ARCHITECTURE, RESEARCH, ROADMAP, RULES, specs, plan, patch, and evolution paths inside the worktree.
+- Copy `.ai-factory/config.yaml` (when present) and the resolved DESCRIPTION, ARCHITECTURE, RESEARCH, ROADMAP, and RULES artifacts (`paths.rules_file` and `paths.rules/` when present) into the same configured relative locations inside the worktree.
+- Copy the resolved `paths.specs` directory (when present) into the same configured relative location inside the worktree so `ai-factory spec pin` and `spec check` see the active specification contract.
 - Copy `.ai-factory/skill-context/` as-is into the worktree.
 - Copy only the latest 10 patch files from the resolved `paths.patches` directory into the same configured relative path inside the worktree.
 - Do **not** copy `patch-cursor.json` when you copied only a truncated patch set; that cursor is valid only with the full patch history.
@@ -789,6 +791,13 @@ implementation:
      signaling `plan_ready`.
 4. Do not edit source requirements while creating the plan. Report stale or
    contradictory artifacts and route them to their owner command or the user.
+
+#### Spec Gap & No-Silent-Assumptions Gate
+
+When `paths.specs` contains active specs (or `workflow.spec_policy: required` for `full` or `ultra`), apply `references/PLAN-SPEC-GATE.md`:
+- Never invent undeclared product rules, `[Backlog]` scope without `/aif-roadmap promote`, or `[Out of Scope]` items.
+- On missing behavioral/data-model/NFR rules: interactive mode asks or routes to `/aif-roadmap ultra update` and STOPs; `HANDOFF_MODE=1` emits `ERROR [spec-gap]` and returns `handoff_outcome: blocked_external` (`blocker: spec-gap`) without publishing `plan_ready`.
+- Include the `/aif-security-checklist` reminder when the Early Security Gate trigger applies.
 
 **Meaning-preservation gate (all planning inputs):** Apply in every mode,
 including requirements from the user request (`## Original Request`) when no
@@ -1065,6 +1074,7 @@ For ultra also create the resolved bundle directory before writing its files.
 - `Original Request` section (required when the user explicitly supplied a planning request; omitted when the plan is created solely from `RESEARCH.md`)
 - `Settings` section (Testing, Logging, Docs)
 - `Roadmap Linkage` section (optional, only if the resolved roadmap artifact exists)
+- `Spec Context` section (required whenever active files in `paths.specs` govern or constrain this plan; lists exact spec paths, versions, statuses, normalized `SHA256`, `In-Scope` `SPEC-*` IDs, `Extension Points Reserved`, `Deferred (Backlog)`, and `Excluded (Out of Scope)`)
 - `Research Context` section (optional, only if research content influenced this plan)
 - `Requirements Reconciliation` section (conditional, when required by the gate in Step 2)
 - `Tasks` section grouped by phases; in ultra this is the only task-checkbox source
@@ -1080,6 +1090,11 @@ If the resolved roadmap artifact exists:
 
 - If the user linked milestones, write `## Roadmap Linkage` with the first as `Milestone: "..."`, each remaining name/ID on a separate quoted `Also completes: "..."` line, and `Rationale: ...`. Preserve the complete selected group in fast/full files and ultra `index.md`; omit `Also completes:` for a single milestone. Verify every selected milestone is present before presenting the saved plan.
 - If the user skipped linkage, write `## Roadmap Linkage` with `Milestone: "none"` and `Rationale: "Skipped by user"`
+
+If active files in `paths.specs` govern or constrain this plan:
+
+- Include `## Spec Context` using the canonical structure from `references/TASK-FORMAT.md` / `references/ULTRA-FORMAT.md` and `references/PLAN-SPEC-GATE.md` (`Specs:` with path, `Version:`, `Status:`, and normalized `SHA256:`; explicit `In-Scope Requirements:`, `Extension Points Reserved:`, `Deferred (Backlog):`, `Excluded (Out of Scope):`, and `Overridden Global Requirements:` when a pinned context overrides an APP requirement) without duplicating full spec prose or using `..` ID ranges.
+- Keep the `## Spec Context` heading and field keys exact (`Specs:`, `Version:`, `Status:`, `Norm:`, `In-Scope Requirements:`, `Extension Points Reserved:`, `Deferred (Backlog):`, `Excluded (Out of Scope):`, `Overridden Global Requirements:`, `SHA256:`) so downstream drift checks parse them reliably.
 
 If research content influenced this plan:
 
@@ -1216,7 +1231,7 @@ Every `TaskCreate` item MUST include:
 - File paths to change/create
 - Logging requirements where applicable (safe fields, boundary and level)
 - Dependency notes when applicable
-- Requirement source anchors and applicable behavior combinations when the
+- Requirement source anchors (`SPEC-*` IDs when `paths.specs` applies) and applicable behavior combinations when the
   Requirements Reconciliation Gate applies
 
 Use canonical examples in `references/TASK-FORMAT.md`:

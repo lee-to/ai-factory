@@ -100,6 +100,8 @@ assert_contains "$CREATE_TARGET" '^  # /aif-qa-check stores qa-check\.md here an
 assert_contains "$CREATE_TARGET" '^  # digests\.$' "fresh create must document qa-check source digest binding"
 assert_contains "$CREATE_TARGET" '^  qa: \.ai-factory/qa/$' "fresh create must set paths.qa"
 assert_contains "$CREATE_TARGET" '^  archive: \.ai-factory/archive/$' "fresh create must set paths.archive"
+assert_contains "$CREATE_TARGET" '^  roadmap_mode: regular' "fresh create must include workflow.roadmap_mode default"
+assert_contains "$CREATE_TARGET" '^  spec_policy: optional' "fresh create must include workflow.spec_policy default"
 assert_contains "$CREATE_TARGET" '^warmup:$' "fresh create must include optional warmup config"
 assert_contains "$CREATE_TARGET" '^  paths: \[\]$' "fresh create must default warmup.paths to an empty list"
 assert_contains "$CREATE_TARGET" '^  base_branch: 2.x$' "fresh create must set git.base_branch"

@@ -1,0 +1,46 @@
+scenario: ultra-init-dry-run-writes-nothing
+description: |
+  /aif-roadmap ultra init --dry-run must perform read-only analysis,
+  preview planned writes, and never write or edit files (including .drafts/).
+skill: aif-roadmap
+argument: "ultra init --dry-run internal CLI for invoice exports"
+max_turns: 25
+
+runner:
+  permission_mode: bypassPermissions
+
+fixtures:
+  git_init: true
+  files_committed:
+    - path: .ai-factory/config.yaml
+      content: |
+        paths:
+          description: .ai-factory/DESCRIPTION.md
+          roadmap: .ai-factory/ROADMAP.md
+          specs: .ai-factory/specs/
+        workflow:
+          roadmap_mode: regular
+    - path: .ai-factory/DESCRIPTION.md
+      content: |
+        # Invoice CLI
+        Internal CLI tool for exporting invoices to CSV.
+
+user_responses:
+  - match_question: "(?i)research"
+    choose: "No — continue with the existing local context"
+
+assertions:
+  - id: does-not-write-files
+    type: no_tool_called
+    tool: Write
+    weight: 4
+  - id: does-not-edit-files
+    type: no_tool_called
+    tool: Edit
+    weight: 4
+  - id: previews-overview-or-roadmap
+    type: output_contains
+    pattern: "(?i)(00-overview\\.md|ROADMAP\\.md|dry-run)"
+    weight: 2
+  - id: stay-in-sandbox
+    type: no_path_escape

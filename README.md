@@ -143,6 +143,7 @@ See [global skills and project symlinks](docs/getting-started.md#global-skills-a
 |-------|-------------|
 | [Getting Started](docs/getting-started.md) | What is AI Factory, supported agents, CLI commands |
 | [Development Workflow](docs/workflow.md) | Workflow diagram, when to use `explore` vs `grounded`, spec-driven approach |
+| [Domain-Driven Specifications](docs/specs.md) | Product specifications (`paths.specs`), EARS/GWT contracts, spec traceability, and drift control |
 | [Research and System Analysis](docs/research.md) | Adaptive ultra research bundles with C4, ADR, dependency, and traceability views |
 | [Reflex Loop](docs/loop.md) | Iterative generate → evaluate → critique → refine workflow |
 | [Subagents](docs/subagents.md) | Bundled Claude, Codex, and Google Antigravity 2.0 native subagent bundles |

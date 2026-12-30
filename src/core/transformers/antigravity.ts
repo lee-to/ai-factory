@@ -321,14 +321,12 @@ trigger: always_on
 - Never force-push to main/master branches
 - Always create feature branches for new work
 `;
+const GUARDRAILS_2_24_WITH_ULTRA = GUARDRAILS_2_24.replace(
+  '- Use `/aif-plan` for new features',
+  '- Use `/aif-roadmap ultra` to define domain-driven technical specifications and sequence milestones before planning\n- Use `/aif-plan` for new features',
+);
 
-export function isManagedGuardrails(content: string): boolean {
-  return [getGuardrailsRuleContent(), GUARDRAILS_2_24, LEGACY_GUARDRAILS_CONTENT]
-    .some(template => matchesRuleTemplate(content, template));
-}
-
-export function getGuardrailsRuleContent(_projectDir?: string): string {
-  return `---
+const GUARDRAILS_2_25_NO_ULTRA = `---
 trigger: always_on
 ---
 
@@ -365,10 +363,8 @@ trigger: always_on
 - Never force-push to main/master branches
 - Follow /aif-plan branch policy. Never create a branch in fast mode, outside a Git worktree, with git.enabled: false or git.create_branches: false, or when Handoff already prepared the branch.
 `;
-}
 
-export function getConventionsRuleContent(): string {
-  return `---
+const LEGACY_2X_CONVENTIONS_CONTENT = `---
 trigger: model_decision
 ---
 
@@ -418,6 +414,116 @@ Project rules with YAML frontmatter triggers:
 ### MCP Servers (.agents/mcp_config.json)
 Standard Model Context Protocol configuration with workspace scope.
 `;
+
+export function isManagedGuardrails(content: string): boolean {
+  return [
+    getGuardrailsRuleContent(),
+    GUARDRAILS_2_25_NO_ULTRA,
+    GUARDRAILS_2_24_WITH_ULTRA,
+    GUARDRAILS_2_24,
+    LEGACY_GUARDRAILS_CONTENT,
+  ].some(template => matchesRuleTemplate(content, template));
+}
+
+export function isKnownConventionsTemplate(existing: string): boolean {
+  return (
+    matchesRuleTemplate(existing, getConventionsRuleContent()) ||
+    matchesRuleTemplate(existing, LEGACY_2X_CONVENTIONS_CONTENT)
+  );
+}
+
+export function getGuardrailsRuleContent(): string {
+  return `---
+trigger: always_on
+---
+
+# AI Factory Guardrails
+
+## Project Conventions
+
+- Follow existing code style and patterns in the project
+- Use conventional commits format for all commit messages
+- Always check for existing implementations before creating new ones
+- Prefer editing existing files over creating new ones
+- Run tests after making changes when test infrastructure exists
+
+## Language Conventions
+
+- Write implementation plans (\`PLAN.md\`), architectural specifications, and generated artifacts in the language configured by \`language.artifacts\` in \`.ai-factory/config.yaml\` (defaulting to English if unspecified). Keep code, variable names, identifiers, and technical syntax in English.
+- Follow configured project language preferences (\`language.ui\` in \`.ai-factory/config.yaml\`) for user communication and task logs.
+
+## Skill Usage
+
+- Use \`/aif-explore\` to think through ideas before planning — no implementation, just exploration
+- Use \`/aif-warmup\` to load project context at session start or before a fork
+- Use \`/aif-roadmap ultra\` to define domain-driven technical specifications and sequence milestones before planning
+- Use \`/aif-plan\` for new features — creates a plan and tasks
+- Use \`/aif-fix\` for bug fixes — analyzes, fixes, suggests tests
+- Use \`/aif-implement\` to execute plans step by step
+- Use \`/aif-verify\` to verify implementation against plan
+- Use \`/aif-rules-check\` for a standalone project rules gate
+- Use \`/aif-review\` before merging — checks code quality
+- Use \`/aif-commit\` for commits — follows conventional commits
+
+## Safety
+
+- Never commit secrets, tokens, or credentials
+- Never force-push to main/master branches
+- Follow /aif-plan branch policy. Never create a branch in fast mode, outside a Git worktree, with git.enabled: false or git.create_branches: false, or when Handoff already prepared the branch.
+`;
+}
+
+export function getConventionsRuleContent(): string {
+  return `---
+trigger: model_decision
+---
+
+# AI Factory Conventions
+
+## Workflow Structure
+
+AI Factory organizes tools and customizations for Antigravity 2.0:
+
+### Skills (.agents/skills/)
+Modular Agent Skills with multi-file support and metadata:
+- \`aif-explore/\` — Think through ideas, investigate problems
+- \`aif-plan/\` — Plan and develop new features
+- \`aif-fix/\` — Fix bugs with structured approach
+- \`aif-implement/\` — Execute plans step by step
+- \`aif-verify/\` — Verify implementation against plan
+- \`aif-commit/\` — Create conventional commits
+- \`aif-rules-check/\` — Run a standalone rules compliance gate
+- \`aif-warmup/\` — Load startup context for a session or fork
+- \`aif-review/\` — Code review checklist
+- \`aif-ci/\` — CI/CD pipeline setup
+- \`aif-best-practices/\` — Code quality standards
+- \`aif-architecture/\` — Architecture decision records
+- \`aif-roadmap/\` — Strategic project roadmap and \`ultra\` domain specs
+- \`aif-rules/\` — Project rules and conventions
+- \`aif-loop/\` — Iterative reflex loop
+- \`aif-qa/\` — QA test generation
+
+### Agents (.agents/agents/)
+Native autonomous agents for parallel execution and quality sidecars:
+- \`implement-coordinator.md\` — Parallel execution coordinator
+- \`implement-worker.md\` — Bounded implementation worker
+- \`plan-coordinator.md\` — Planning and polish coordinator
+- \`plan-polisher.md\` — Plan refinement worker
+- \`review-sidecar.md\` — Read-only code review auditor
+- \`security-sidecar.md\` — Read-only security auditor
+- \`best-practices-sidecar.md\` — Read-only best practices auditor
+- \`rules-sidecar.md\` — Standalone rules compliance auditor
+- \`commit-preparer.md\` — Conventional commit inspection sidecar
+- \`docs-auditor.md\` — Documentation audit sidecar
+
+### Rules (.agents/rules/)
+Project rules with YAML frontmatter triggers:
+- \`aif-guardrails.md\` (\`trigger: always_on\`) — Always-active guardrails and conventions
+- \`aif-conventions.md\` (\`trigger: model_decision\`) — Contextual conventions
+
+### MCP Servers (.agents/mcp_config.json)
+Standard Model Context Protocol configuration with workspace scope.
+`;
 }
 
 export class AntigravityTransformer implements AgentTransformer {
@@ -431,20 +537,31 @@ export class AntigravityTransformer implements AgentTransformer {
   }
 
   async refreshWithoutInstall(projectDir: string): Promise<void> {
-    const relative = '.agents/rules/aif-guardrails.md';
-    const file = await physicalProjectPath(projectDir, relative, { preserveCase: true });
-    if (file !== path.join(await fs.realpath(projectDir), relative)) return;
-    const content = await readTextFile(file);
-    if (content && isManagedGuardrails(content) && !matchesRuleTemplate(content, getGuardrailsRuleContent())) {
-      logSkillTarget('antigravity:refresh-guardrails', { file: relative });
-      await writeTextFile(file, getGuardrailsRuleContent());
+    const rootReal = await fs.realpath(projectDir);
+    const guardrailsRel = '.agents/rules/aif-guardrails.md';
+    const guardrailsFile = await physicalProjectPath(projectDir, guardrailsRel, { preserveCase: true });
+    if (guardrailsFile === path.join(rootReal, guardrailsRel)) {
+      const content = await readTextFile(guardrailsFile);
+      if (content && isManagedGuardrails(content) && !matchesRuleTemplate(content, getGuardrailsRuleContent())) {
+        logSkillTarget('antigravity:refresh-guardrails', { file: guardrailsRel });
+        await writeTextFile(guardrailsFile, getGuardrailsRuleContent());
+      }
+    }
+    const conventionsRel = '.agents/rules/aif-conventions.md';
+    const conventionsFile = await physicalProjectPath(projectDir, conventionsRel, { preserveCase: true });
+    if (conventionsFile === path.join(rootReal, conventionsRel)) {
+      const content = await readTextFile(conventionsFile);
+      if (content && isKnownConventionsTemplate(content) && !matchesRuleTemplate(content, getConventionsRuleContent())) {
+        logSkillTarget('antigravity:refresh-conventions', { file: conventionsRel });
+        await writeTextFile(conventionsFile, getConventionsRuleContent());
+      }
     }
   }
 
   async postInstall(projectDir: string): Promise<void> {
     const rulesDir = path.join(projectDir, '.agents', 'rules');
 
-    const guardrailsContent = getGuardrailsRuleContent(projectDir);
+    const guardrailsContent = getGuardrailsRuleContent();
     const conventionsContent = getConventionsRuleContent();
 
     const guardrailsPath = path.join(rulesDir, 'aif-guardrails.md');
@@ -463,7 +580,7 @@ export class AntigravityTransformer implements AgentTransformer {
 
     if (await fileExists(conventionsPath)) {
       const existing = await readTextFile(conventionsPath);
-      if (existing && !matchesRuleTemplate(existing, conventionsContent)) {
+      if (existing && !isKnownConventionsTemplate(existing)) {
         console.log(chalk.yellow('  [antigravity] Preserved modified rule: aif-conventions.md'));
       } else {
         await writeTextFile(conventionsPath, conventionsContent);
@@ -494,7 +611,7 @@ export class AntigravityTransformer implements AgentTransformer {
 
     if (await fileExists(modernConventionsPath)) {
       const content = await readTextFile(modernConventionsPath);
-      if (content !== null && matchesRuleTemplate(content, getConventionsRuleContent())) {
+      if (content !== null && isKnownConventionsTemplate(content)) {
         await removeFile(modernConventionsPath);
       } else {
         console.log(chalk.yellow(`  [antigravity] Preserving modified rule: ${path.join(configDir, 'rules', 'aif-conventions.md')}`));
@@ -580,7 +697,7 @@ export class AntigravityTransformer implements AgentTransformer {
             if (ruleFile === 'aif-guardrails.md') {
               matches = isManagedGuardrails(content);
             } else if (ruleFile === 'aif-conventions.md') {
-              matches = matchesRuleTemplate(content, getConventionsRuleContent());
+              matches = isKnownConventionsTemplate(content);
             }
           }
           if (matches) {

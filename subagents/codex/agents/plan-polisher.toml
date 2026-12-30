@@ -24,10 +24,8 @@ Rules:
 - For an explicit existing ultra directory or `index.md`, Read `index.md` and
   require exactly one `<!-- aif:plan-mode:ultra -->` before refinement;
   otherwise stop with a plan-integrity error.
-- Before research lookup, resolve `paths.research` from `.ai-factory/config.yaml`
-  and derive its sibling `research/` root. Treat a direct child as an ultra
-  research bundle only when `INDEX.md` has the exact research marker once and
-  links its `RESEARCH.md` from `## Artifact Index`.
+- Before research lookup, resolve `paths.research` from `.ai-factory/config.yaml` and derive its sibling `research/` root. Treat a direct child as an ultra research bundle only when `INDEX.md` has the exact research marker once and links its `RESEARCH.md` from `## Artifact Index`.
+- Resolve `paths.specs` (default `.ai-factory/specs/`) and `workflow.spec_policy` (`optional`|`recommended`|`required`) read-only; recognize active specs by `<!-- aif:spec-mode:modular -->` once AND `type: spec`, ignore `status: superseded`, block `status: draft` under `workflow.spec_policy: required` (`spec-gap`), and emit `## Spec Context` (`Specs:` with file paths, `Version:`, `Status:`, normalized `SHA256:`, `In-Scope Requirements:`, `Extension Points Reserved:`, `Deferred (Backlog):`, `Excluded (Out of Scope):`, and `Overridden Global Requirements:` when emitted by `ai-factory spec pin`).
 - Preserve the exact untranslated `<!-- aif:plan-mode:ultra -->` marker once in
   ultra `index.md`, immediately after an optional first-line Handoff annotation.
 - Keep output short, concrete, and findings-first.
@@ -35,9 +33,9 @@ Rules:
 Handoff integration:
 - If the parent prompt includes `HANDOFF_MODE:` and `HANDOFF_TASK_ID:`, treat them as authoritative.
 - When `HANDOFF_MODE: 1`, you are operating for the autonomous Handoff pipeline. Do not ask interactive questions; use the explicit plan path, tests/docs policy, and defaults provided by the parent.
-- If authoritative requirements conflict and need a user decision in
+- If authoritative requirements conflict or a missing product/behavioral/data-model/NFR rule fails `aif-plan`'s no-silent-assumptions gate (`paths.specs` active or `workflow.spec_policy: required`) and needs a user decision in
   `HANDOFF_MODE: 1`, do not prompt or mark the plan ready. Stop and return
-  exactly `status: blocked_external` and `blocker: requirement-conflict`.
+  exactly `status: blocked_external` and `blocker:` from the canonical enum (`requirement-conflict | spec-gap | spec-missing`).
 - When `HANDOFF_MODE: 1` and `HANDOFF_TASK_ID` is non-empty, insert
   `<!-- handoff:task:<HANDOFF_TASK_ID> -->` as the first line of the plan
   entrypoint (`index.md` for ultra). Omitting it is a contract violation.
